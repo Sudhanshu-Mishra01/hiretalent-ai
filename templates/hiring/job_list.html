@@ -1,0 +1,109 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Jobs & Resumes — Hiretalent{% endblock %}
+
+{% block dashboard_content %}
+<style>
+.job-card-row { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1.25rem 1.5rem; }
+.job-card-meta { display:flex; align-items:center; gap:0.5rem; flex-shrink:0; }
+.job-card-actions { display:flex; align-items:center; gap:0.625rem; flex-shrink:0; }
+@media (max-width:640px) {
+  .job-card-row { flex-wrap:wrap; padding:1rem; }
+  .job-card-meta { display:none; }
+  .job-card-actions { width:100%; justify-content:flex-end; padding-top:0.5rem; border-top:1px solid var(--border); }
+}
+</style>
+<div class="page-header">
+    <div>
+        <h1>Jobs & Resumes</h1>
+        <p>{{ jobs|length }} job{{ jobs|length|pluralize }} · Manage postings and screen candidates</p>
+    </div>
+    <a href="{% url 'hiring:job_create' %}" class="btn btn-primary" style="font-size:0.875rem; padding:0.6rem 1.25rem;">
+        <i data-lucide="plus" style="width:15px; height:15px;"></i> Create Job
+    </a>
+</div>
+
+{% if jobs %}
+<!-- Jobs Grid -->
+<div style="display: flex; flex-direction: column; gap: 0.75rem; position: relative; z-index: 1;">
+    {% for job in jobs %}
+    <div class="section-card" style="transition: box-shadow 0.2s ease, border-color 0.2s ease;">
+        <div class="job-card-row">
+
+            <!-- Left: Job Info -->
+            <div style="display: flex; align-items: center; gap: 1.125rem; flex: 1; min-width: 0;">
+                <!-- Icon -->
+                <div style="width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, rgba(99,102,241,0.15), rgba(6,182,212,0.1)); border: 1px solid rgba(99,102,241,0.2); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <i data-lucide="briefcase" style="color: #818CF8; width: 20px; height: 20px;"></i>
+                </div>
+                <div style="min-width: 0;">
+                    <a href="{% url 'hiring:job_detail' job.pk %}" style="font-size: 1rem; font-weight: 700; color: var(--text-main); letter-spacing: -0.01em; display: block; margin-bottom: 0.3rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ job.title }}</a>
+                    <div style="display: flex; align-items: center; gap: 1rem; font-size: 0.75rem; color: var(--text-muted); flex-wrap: wrap;">
+                        {% if job.location %}
+                        <span style="display: flex; align-items: center; gap: 0.3rem;">
+                            <i data-lucide="map-pin" style="width: 12px; height: 12px;"></i> {{ job.location }}
+                        </span>
+                        {% endif %}
+                        <span style="display: flex; align-items: center; gap: 0.3rem;">
+                            <i data-lucide="monitor" style="width: 12px; height: 12px;"></i> {{ job.get_work_type_display }}
+                        </span>
+                        <span style="display: flex; align-items: center; gap: 0.3rem;">
+                            <i data-lucide="clock" style="width: 12px; height: 12px;"></i> {{ job.get_experience_required_display }}
+                        </span>
+                        <span style="display: flex; align-items: center; gap: 0.3rem;">
+                            <i data-lucide="calendar" style="width: 12px; height: 12px;"></i> {{ job.created_at|date:"M d, Y" }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Centre: Stats Pills -->
+            <div class="job-card-meta">
+                <div style="display: flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.75rem; border-radius: 8px; background: rgba(6,182,212,0.08); border: 1px solid rgba(6,182,212,0.15);">
+                    <i data-lucide="users" style="width: 13px; color: #22D3EE;"></i>
+                    <span style="font-size: 0.8rem; font-weight: 700; color: #22D3EE;">{{ job.application_count }}</span>
+                    <span style="font-size: 0.7rem; color: var(--text-muted);">apps</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.75rem; border-radius: 8px; background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.15);">
+                    <i data-lucide="user-check" style="width: 13px; color: #34D399;"></i>
+                    <span style="font-size: 0.8rem; font-weight: 700; color: #34D399;">{{ job.shortlisted_count }}</span>
+                    <span style="font-size: 0.7rem; color: var(--text-muted);">shortlisted</span>
+                </div>
+            </div>
+
+            <!-- Right: Status + Actions -->
+            <div class="job-card-actions">
+                <span class="badge {% if job.status == 'ACTIVE' %}badge-green{% elif job.status == 'PAUSED' %}badge-amber{% elif job.status == 'CLOSED' %}badge-rose{% elif job.status == 'DRAFT' %}badge-muted{% else %}badge-violet{% endif %}">
+                    <span class="status-dot {% if job.status == 'ACTIVE' %}dot-green{% elif job.status == 'PAUSED' %}dot-amber{% else %}dot-muted{% endif %}" style="width: 5px; height: 5px;"></span>
+                    {{ job.status|lower }}
+                </span>
+                <a href="{% url 'hiring:applications' job.pk %}" class="btn-ghost" style="font-size: 0.72rem;">
+                    <i data-lucide="users" style="width: 12px; height: 12px;"></i> Candidates
+                </a>
+                <a href="{% url 'hiring:job_edit' job.pk %}" style="width: 30px; height: 30px; border-radius: 7px; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; color: var(--text-muted); transition: all 0.15s;" title="Edit job">
+                    <i data-lucide="pencil" style="width: 13px; height: 13px;"></i>
+                </a>
+            </div>
+        </div>
+
+    </div>
+    {% endfor %}
+</div>
+
+{% else %}
+<!-- Premium Empty State -->
+<div style="position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 420px; text-align: center;">
+    <div style="width: 72px; height: 72px; border-radius: 20px; background: linear-gradient(135deg, rgba(99,102,241,0.15), rgba(6,182,212,0.1)); border: 1px solid rgba(99,102,241,0.2); display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem;">
+        <i data-lucide="briefcase" style="color: #818CF8; width: 32px; height: 32px;"></i>
+    </div>
+    <h2 style="font-size: 1.375rem; font-weight: 700; letter-spacing: -0.03em; margin-bottom: 0.5rem;">No jobs posted yet</h2>
+    <p style="color: var(--text-muted); font-size: 0.9rem; max-width: 380px; line-height: 1.6; margin-bottom: 2rem;">
+        Create your first job posting and let AI generate a perfect job description in seconds. Then screen resumes automatically.
+    </p>
+    <a href="{% url 'hiring:job_create' %}" class="btn btn-primary" style="font-size:0.875rem; padding:0.6rem 1.25rem;">
+        <i data-lucide="plus" style="width:15px; height:15px;"></i> Create Job
+    </a>
+    <!-- Decorative dots -->
+    <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-image: radial-gradient(circle, rgba(99,102,241,0.06) 1px, transparent 1px); background-size: 28px 28px; pointer-events: none; border-radius: 16px; z-index: -1;"></div>
+</div>
+{% endif %}
+{% endblock %}

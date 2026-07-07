@@ -1,0 +1,172 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load hiring_tags %}
+{% block title %}All Organizations — Hiretalent Admin{% endblock %}
+
+{% block dashboard_content %}
+<style>
+@media (max-width:700px) {
+  .orgs-table-wrap table { min-width:620px; }
+  .page-header { flex-direction:column; align-items:flex-start; gap:0.5rem; }
+}
+</style>
+<div class="page-header" style="margin-bottom:1.5rem;">
+    <div>
+        <h1 style="font-size:1.6rem; margin-bottom:0.2rem;">All Organizations</h1>
+        <p style="color:var(--text-muted); margin:0; font-size:0.875rem;">{{ orgs|length }} organization{{ orgs|length|pluralize }} on the platform.</p>
+    </div>
+</div>
+
+{% if messages %}
+{% for msg in messages %}
+<div style="padding:0.875rem 1.25rem;border-radius:10px;margin-bottom:1rem;font-size:0.875rem;display:flex;align-items:center;gap:0.5rem;
+    {% if 'error' in msg.tags %}background:rgba(244,63,94,0.1);border:1px solid rgba(244,63,94,0.3);color:#FB7185;
+    {% elif 'warning' in msg.tags %}background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);color:#FCD34D;
+    {% else %}background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);color:#34D399;{% endif %}">
+    {{ msg }}
+</div>
+{% endfor %}
+{% endif %}
+
+<!-- Pending Add-on Requests -->
+{% if pending_requests %}
+<div class="section-card" style="margin-bottom:1.5rem; border-color:rgba(245,158,11,0.3);">
+    <div class="section-card-header">
+        <span class="section-card-title">Pending Add-on Requests</span>
+        <span style="display:inline-flex;align-items:center;padding:0.2rem 0.625rem;background:rgba(245,158,11,0.15);color:#FCD34D;border:1px solid rgba(245,158,11,0.3);border-radius:20px;font-size:0.68rem;font-weight:700;">
+            {{ pending_requests|length }} pending
+        </span>
+    </div>
+    <div style="padding:0 1rem 0.75rem;">
+        {% for req in pending_requests %}
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:0.875rem 0;border-bottom:1px solid rgba(255,255,255,0.05);flex-wrap:wrap;gap:0.75rem;">
+            <div>
+                <div style="font-size:0.9rem;font-weight:600;">{{ req.organization.name }}</div>
+                <div style="font-size:0.78rem;color:var(--text-muted);margin-top:0.2rem;">
+                    Requesting <strong style="color:white;">{{ req.get_addon_type_display }}</strong>
+                    {% if req.activated_by %} · submitted by {{ req.activated_by.get_full_name|default:req.activated_by.username }}{% endif %}
+                    · {{ req.activated_at|date:"M d, Y" }}
+                    {% if req.price_paid %} · ₹{{ req.price_paid }}{% endif %}
+                </div>
+            </div>
+            <div style="display:flex;gap:0.5rem;">
+                <form method="POST" action="{% url 'dashboard:approve_addon_request' req.organization.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="addon_key" value="{{ req.addon_type }}">
+                    <input type="hidden" name="action" value="approve">
+                    <button type="submit" class="btn btn-primary" style="font-size:0.78rem;padding:0.4rem 0.875rem;">
+                        <i data-lucide="check" style="width:12px;"></i> Approve & Activate
+                    </button>
+                </form>
+                <form method="POST" action="{% url 'dashboard:approve_addon_request' req.organization.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="addon_key" value="{{ req.addon_type }}">
+                    <input type="hidden" name="action" value="reject">
+                    <button type="submit" class="btn btn-outline" style="font-size:0.78rem;padding:0.4rem 0.75rem;color:#FB7185;border-color:rgba(244,63,94,0.3);">
+                        Reject
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Organizations Table -->
+<div class="section-card">
+    <div class="section-card-header">
+        <span class="section-card-title">Organizations</span>
+    </div>
+    <div class="orgs-table-wrap" style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+            <thead>
+                <tr style="border-bottom:1px solid var(--border);">
+                    <th style="padding:0.75rem 1rem;color:var(--text-muted);font-weight:500;font-size:0.75rem;text-align:left;">Organization</th>
+                    <th style="padding:0.75rem 1rem;color:var(--text-muted);font-weight:500;font-size:0.75rem;text-align:left;">Members / Jobs</th>
+                    <th style="padding:0.75rem 1rem;color:var(--text-muted);font-weight:500;font-size:0.75rem;text-align:left;">Tokens</th>
+                    <th style="padding:0.75rem 1rem;color:var(--text-muted);font-weight:500;font-size:0.75rem;text-align:left;">Active Add-ons</th>
+                    <th style="padding:0.75rem 1rem;color:var(--text-muted);font-weight:500;font-size:0.75rem;text-align:left;">Status</th>
+                    <th style="padding:0.75rem 1rem;color:var(--text-muted);font-weight:500;font-size:0.75rem;text-align:left;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for org in orgs %}
+                <tr class="list-item-hover" style="border-bottom:1px solid rgba(255,255,255,0.04);" x-data="{ expanded: false }">
+                    <td style="padding:0.875rem 1rem;">
+                        <a href="{% url 'dashboard:sa_org_detail' org.pk %}" style="text-decoration:none;color:inherit;display:block;">
+                            <div style="font-weight:600;font-size:0.875rem;color:var(--text-main);">{{ org.name }}</div>
+                            <div style="font-size:0.72rem;color:var(--text-muted);">{{ org.industry|default:"–" }} · {{ org.size|default:"–" }} · {{ org.created_at|date:"M d, Y" }}</div>
+                        </a>
+                    </td>
+                    <td style="padding:0.875rem 1rem;font-size:0.875rem;color:var(--text-muted);">
+                        {{ org.members.count }} members<br>
+                        <span style="font-size:0.78rem;">{{ org.jobs.count }} jobs</span>
+                    </td>
+                    <td style="padding:0.875rem 1rem;">
+                        <span style="color:var(--primary);font-weight:700;font-size:0.9rem;">{{ org.token_balance }}</span>
+                        <div style="font-size:0.68rem;color:var(--text-muted);">tokens</div>
+                    </td>
+                    <td style="padding:0.875rem 1rem;">
+                        {% for addon in org.addons.all %}{% if addon.is_enabled %}
+                        <span style="display:inline-block;font-size:0.65rem;font-weight:600;background:rgba(16,185,129,0.1);color:#34D399;border:1px solid rgba(16,185,129,0.25);padding:2px 6px;border-radius:4px;margin:1px;">{{ addon.get_addon_type_display }}</span>
+                        {% endif %}{% empty %}
+                        <span style="font-size:0.78rem;color:var(--text-muted);">None</span>
+                        {% endfor %}
+                    </td>
+                    <td style="padding:0.875rem 1rem;">
+                        <span style="font-size:0.78rem;font-weight:600;{% if org.is_active %}color:#34D399;{% else %}color:#FB7185;{% endif %}">
+                            ● {% if org.is_active %}Active{% else %}Suspended{% endif %}
+                        </span>
+                    </td>
+                    <td style="padding:0.875rem 1rem;">
+                        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;">
+                            <!-- Grant tokens -->
+                            <form method="POST" action="{% url 'dashboard:grant_tokens' org.pk %}" style="display:flex;gap:0.35rem;align-items:center;">
+                                {% csrf_token %}
+                                <input type="number" name="amount" placeholder="Tokens" min="1" style="width:72px;padding:0.3rem 0.45rem;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:6px;color:var(--text-main);font-size:0.78rem;">
+                                <button type="submit" class="btn btn-primary" style="padding:0.3rem 0.625rem;font-size:0.75rem;">Grant</button>
+                            </form>
+                            <!-- Toggle status -->
+                            <form method="POST" action="{% url 'dashboard:toggle_org_status' org.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline" style="padding:0.3rem 0.625rem;font-size:0.75rem;{% if org.is_active %}color:#FB7185;border-color:rgba(244,63,94,0.3);{% else %}color:#34D399;border-color:rgba(16,185,129,0.3);{% endif %}">
+                                    {% if org.is_active %}Suspend{% else %}Activate{% endif %}
+                                </button>
+                            </form>
+                            <!-- Add-on toggle -->
+                            <button @click="expanded=!expanded" class="btn btn-outline" style="padding:0.3rem 0.625rem;font-size:0.75rem;" title="Manage Add-ons">
+                                <i data-lucide="puzzle" style="width:12px;"></i> Add-ons
+                            </button>
+                        </div>
+
+                        <!-- Inline Add-on Management -->
+                        <div x-show="expanded" style="display:none;margin-top:0.75rem;"
+                             x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100">
+                            <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:8px;padding:0.75rem;">
+                                <div style="font-size:0.65rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:0.625rem;">Toggle Add-ons for {{ org.name }}</div>
+                                <div style="display:flex;flex-wrap:wrap;gap:0.35rem;">
+                                    {% for addon_key, addon_label in addon_choices %}
+                                    {% with is_on=org|org_has_addon:addon_key %}
+                                    <form method="POST" action="{% url 'dashboard:grant_addon' org.pk %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="addon_type" value="{{ addon_key }}">
+                                        <input type="hidden" name="action" value="{% if is_on %}disable{% else %}enable{% endif %}">
+                                        <button type="submit" style="font-size:0.7rem;padding:0.25rem 0.6rem;border-radius:5px;border:1px solid {% if is_on %}rgba(16,185,129,0.35){% else %}var(--border){% endif %};background:{% if is_on %}rgba(16,185,129,0.1){% else %}transparent{% endif %};color:{% if is_on %}#34D399{% else %}var(--text-muted){% endif %};cursor:pointer;transition:all 0.15s;">
+                                            {% if is_on %}✓ {% endif %}{{ addon_label }}
+                                        </button>
+                                    </form>
+                                    {% endwith %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" style="padding:3rem;text-align:center;color:var(--text-muted);">No organizations yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

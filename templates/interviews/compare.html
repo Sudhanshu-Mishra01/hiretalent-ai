@@ -1,0 +1,146 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Compare Candidates — Interviews{% endblock %}
+
+{% block head %}
+<style>
+.cmp-grid { display: grid; gap: 1rem; grid-template-columns: repeat({{ interviews|length|default:1 }}, 1fr); }
+@media (max-width: 900px) { .cmp-grid { grid-template-columns: 1fr; } }
+.cmp-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; }
+.cmp-score { font-size: 2.2rem; font-weight: 800; font-family: 'Syne',sans-serif; letter-spacing: -0.03em; line-height: 1; }
+.cmp-row { display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px dashed var(--border); font-size: 0.82rem; }
+.cmp-row:last-child { border-bottom: none; }
+.cmp-row .lbl { color: var(--text-muted); }
+.bar-track { height: 5px; background: rgba(255,255,255,0.05); border-radius: 100px; margin-top: 0.4rem; overflow: hidden; }
+.bar-fill { height: 100%; background: linear-gradient(to right, #6366F1, #818CF8); border-radius: 100px; }
+.pick-card { display:flex; align-items:center; gap:0.75rem; padding:0.75rem 1rem; background: var(--bg-card); border:1px solid var(--border); border-radius:10px; cursor:pointer; transition: border-color 0.15s; }
+.pick-card:hover { border-color: rgba(99,102,241,0.4); }
+.pick-card.selected { border-color: var(--primary); background: rgba(99,102,241,0.06); }
+</style>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header" style="margin-bottom: 1.5rem;">
+    <div>
+        <a href="{% url 'interviews:list' %}" style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.8rem;color:var(--text-muted);margin-bottom:0.5rem;">
+            <i data-lucide="arrow-left" style="width:14px;"></i> All Interviews
+        </a>
+        <h1>Compare Candidates</h1>
+        <p>Side-by-side analysis of completed interviews</p>
+    </div>
+</div>
+
+{% if interviews %}
+<div class="cmp-grid">
+    {% for iv in interviews %}
+    <div class="cmp-card">
+        <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1rem;">
+            <div style="width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700; background: linear-gradient(135deg, hsl({{ iv.candidate_name|length|add:'200' }},60%,45%), hsl({{ iv.candidate_name|length|add:'240' }},70%,55%));">
+                {{ iv.candidate_name|first|upper }}
+            </div>
+            <div style="flex:1;min-width:0;">
+                <a href="{% url 'interviews:detail' iv.pk %}" style="font-size:0.95rem;font-weight:700;color:var(--text-main);text-decoration:none;">{{ iv.candidate_name }}</a>
+                <div style="font-size:0.7rem;color:var(--text-muted);">{{ iv.job.title }}</div>
+            </div>
+        </div>
+
+        <div style="display:flex;align-items:baseline;gap:0.5rem;margin-bottom:0.4rem;">
+            <span class="cmp-score" style="color: {% if iv.overall_score >= 75 %}#34D399{% elif iv.overall_score >= 50 %}#FCD34D{% else %}#FB7185{% endif %};">{{ iv.overall_score|floatformat:0 }}</span>
+            <span style="font-size:0.75rem;color:var(--text-muted);">overall</span>
+            {% if iv.overall_recommendation %}
+            <span style="margin-left:auto;font-size:0.65rem;font-weight:700;padding:3px 8px;border-radius:4px;
+                {% if iv.overall_recommendation == 'STRONG_YES' or iv.overall_recommendation == 'YES' %}background:rgba(16,185,129,0.15);color:#34D399;
+                {% elif iv.overall_recommendation == 'MAYBE' %}background:rgba(245,158,11,0.15);color:#FCD34D;
+                {% else %}background:rgba(244,63,94,0.15);color:#FB7185;{% endif %}">{{ iv.get_overall_recommendation_display }}</span>
+            {% endif %}
+        </div>
+        <div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:1.25rem;">{{ iv.scheduled_at|date:"M d, H:i" }} · {{ iv.duration_minutes }} min · {{ iv.get_difficulty_display }}</div>
+
+        {% if iv.evaluation %}
+        <div class="cmp-row">
+            <span class="lbl">Content</span>
+            <span style="font-weight:700;">{{ iv.evaluation.content_score|floatformat:0 }}</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width: {{ iv.evaluation.content_score|floatformat:0 }}%;"></div></div>
+
+        <div class="cmp-row" style="margin-top:0.5rem;">
+            <span class="lbl">Communication</span>
+            <span style="font-weight:700;">{{ iv.evaluation.communication_score|floatformat:0 }}</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width: {{ iv.evaluation.communication_score|floatformat:0 }}%;"></div></div>
+
+        <div class="cmp-row" style="margin-top:0.5rem;">
+            <span class="lbl">Integrity</span>
+            <span style="font-weight:700;">{{ iv.integrity_score|floatformat:0 }}</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width: {{ iv.integrity_score|floatformat:0 }}%; background: {% if iv.integrity_score >= 85 %}#34D399{% elif iv.integrity_score >= 60 %}#FCD34D{% else %}#FB7185{% endif %};"></div></div>
+
+        <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border);">
+            <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;margin-bottom:0.5rem;">Top Strengths</div>
+            {% if iv.evaluation.strengths %}
+            <ul style="margin:0;padding-left:1.1rem;font-size:0.75rem;color:var(--text-muted);line-height:1.6;">
+                {% for s in iv.evaluation.strengths|slice:":3" %}<li>{{ s|truncatechars:80 }}</li>{% endfor %}
+            </ul>
+            {% else %}<p style="font-size:0.75rem;color:var(--text-muted);margin:0;">—</p>{% endif %}
+        </div>
+        {% endif %}
+
+        <a href="{% url 'interviews:detail' iv.pk %}" style="display:inline-flex;align-items:center;gap:0.3rem;font-size:0.78rem;color:var(--primary);margin-top:1rem;font-weight:600;">
+            Full report <i data-lucide="arrow-right" style="width:12px;"></i>
+        </a>
+    </div>
+    {% endfor %}
+</div>
+
+<div style="margin-top:1.5rem;text-align:center;">
+    <a href="{% url 'interviews:compare' %}" style="font-size:0.85rem;color:var(--text-muted);">← Pick a different set</a>
+</div>
+{% else %}
+
+<!-- Picker -->
+<div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem;" x-data="picker()">
+    <h3 style="font-size: 1rem; font-weight: 700; margin-bottom: 0.5rem;">Pick 2 or 3 candidates to compare</h3>
+    <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1.25rem;">Only completed interviews are available for comparison.</p>
+
+    <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1.5rem;">
+        {% for iv in available %}
+        <div class="pick-card" :class="selected.includes('{{ iv.pk }}') && 'selected'" @click="toggle('{{ iv.pk }}')">
+            <input type="checkbox" :checked="selected.includes('{{ iv.pk }}')" style="margin: 0;">
+            <div style="width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:0.8rem; background: linear-gradient(135deg, hsl({{ iv.candidate_name|length|add:'200' }},60%,45%), hsl({{ iv.candidate_name|length|add:'240' }},70%,55%));">
+                {{ iv.candidate_name|first|upper }}
+            </div>
+            <div style="flex:1;">
+                <div style="font-size: 0.85rem; font-weight: 600;">{{ iv.candidate_name }}</div>
+                <div style="font-size: 0.7rem; color: var(--text-muted);">{{ iv.job.title }} · {{ iv.scheduled_at|date:"M d" }}</div>
+            </div>
+            {% if iv.overall_score %}
+            <span style="font-size: 1rem; font-weight: 800; color: {% if iv.overall_score >= 75 %}#34D399{% elif iv.overall_score >= 50 %}#FCD34D{% else %}#FB7185{% endif %};">{{ iv.overall_score|floatformat:0 }}</span>
+            {% endif %}
+        </div>
+        {% empty %}
+        <p style="color: var(--text-muted); font-size: 0.85rem; text-align: center; padding: 1.5rem 0;">No completed interviews yet. Once interviews finish, you can compare them here.</p>
+        {% endfor %}
+    </div>
+
+    <button :disabled="selected.length < 2"
+        @click="window.location.href = '{% url 'interviews:compare' %}?ids=' + selected.join(',')"
+        class="btn btn-primary" style="width:100%;padding:0.75rem;border-radius:10px;font-size:0.875rem;font-weight:700;display:flex;align-items:center;justify-content:center;gap:0.4rem;"
+        :style="selected.length < 2 && 'opacity:0.5;cursor:not-allowed;'">
+        <i data-lucide="layers" style="width:14px;"></i>
+        Compare <span x-text="selected.length"></span>
+    </button>
+</div>
+
+<script>
+function picker() {
+    return {
+        selected: [],
+        toggle(id) {
+            const idx = this.selected.indexOf(id);
+            if (idx === -1) { if (this.selected.length < 3) this.selected.push(id); }
+            else this.selected.splice(idx, 1);
+        }
+    }
+}
+</script>
+{% endif %}
+{% endblock %}

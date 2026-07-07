@@ -1,0 +1,95 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Dashboard - Hiretalent{% endblock %}
+
+{% block dashboard_content %}
+<div class="mb-8">
+    <h1 style="font-size: 2rem; margin-bottom: 0.5rem;">Welcome, {{ request.user.first_name }}</h1>
+    <p style="color: var(--text-muted);">Here's an overview of your hiring pipeline.</p>
+</div>
+
+<div class="stats-grid mb-8">
+    <div class="dash-card stat-card-premium" style="background: linear-gradient(135deg, rgba(99,102,241,0.1), rgba(6,182,212,0.1));">
+        <div class="stat-value text-gradient">{{ stats.active_jobs }}</div>
+        <div class="stat-label">Active Jobs</div>
+    </div>
+    <div class="dash-card stat-card-premium" style="background: linear-gradient(135deg, rgba(6,182,212,0.1), rgba(16,185,129,0.1));">
+        <div class="stat-value" style="color: var(--accent);">{{ stats.total_applications }}</div>
+        <div class="stat-label">Total Applications</div>
+    </div>
+    <div class="dash-card stat-card-premium" style="background: linear-gradient(135deg, rgba(16,185,129,0.1), rgba(251,191,36,0.1));">
+        <div class="stat-value" style="color: var(--success);">{{ stats.shortlisted }}</div>
+        <div class="stat-label">Shortlisted Candidates</div>
+    </div>
+    <div class="dash-card stat-card-premium" style="background: linear-gradient(135deg, rgba(251,191,36,0.1), rgba(244,63,94,0.1));">
+        <div class="stat-value" style="color: var(--primary);">{{ stats.token_balance }}</div>
+        <div class="stat-label">AI Tokens Remaining</div>
+    </div>
+</div>
+
+<div class="grid gap-8" style="grid-template-columns: 2fr 1fr;">
+    <!-- Active Jobs -->
+    <div class="dash-card">
+        <div class="flex justify-between items-center mb-6">
+            <h2 style="font-size: 1.25rem;">Recent Jobs</h2>
+            <a href="{% url 'hiring:job_create' %}" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.875rem;">
+                <i data-lucide="plus" width="16"></i> New Job
+            </a>
+        </div>
+        
+        {% if jobs %}
+            <div class="flex flex-col gap-3">
+                {% for job in jobs %}
+                <div class="list-item-hover" style="padding: 1rem; border: 1px solid var(--border); border-radius: 12px; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h3 style="font-size: 1.125rem; margin-bottom: 0.25rem;"><a href="{% url 'hiring:job_detail' job.pk %}">{{ job.title }}</a></h3>
+                        <div style="font-size: 0.875rem; color: var(--text-muted); display: flex; gap: 1rem;">
+                            <span class="flex items-center gap-1"><i data-lucide="map-pin" width="14"></i> {{ job.location }}</span>
+                            <span class="flex items-center gap-1"><i data-lucide="users" width="14"></i> {{ job.application_count }} Apps</span>
+                        </div>
+                    </div>
+                    <div>
+                        <span class="badge {% if job.status == 'ACTIVE' %}badge-accent{% endif %}">{{ job.status }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="mt-4 text-center">
+                <a href="{% url 'hiring:job_list' %}" style="color: var(--primary); font-size: 0.875rem;">View all jobs &rarr;</a>
+            </div>
+        {% else %}
+            <div class="text-center p-8 border border-dashed border-[var(--border)] rounded-lg">
+                <p style="color: var(--text-muted); margin-bottom: 1rem;">No jobs created yet.</p>
+                <a href="{% url 'hiring:job_create' %}" class="btn btn-outline">Create your first job</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Token Usage -->
+    <div class="dash-card">
+        <h2 style="font-size: 1.25rem; margin-bottom: 1.5rem;">Recent Token Usage</h2>
+        {% if recent_txns %}
+            <div class="flex-col gap-4">
+                {% for txn in recent_txns %}
+                <div style="padding-bottom: 1rem; border-bottom: 1px solid var(--border); margin-bottom: 1rem;">
+                    <div class="flex justify-between items-center mb-1">
+                        <span style="font-weight: 500; font-size: 0.875rem;">{{ txn.get_action_display }}</span>
+                        <span style="color: {% if txn.tokens_used < 0 %}var(--error){% else %}var(--success){% endif %}; font-weight: 600; font-size: 0.875rem;">
+                            {% if txn.tokens_used > 0 %}+{% endif %}{{ txn.tokens_used }}
+                        </span>
+                    </div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">
+                        {{ txn.created_at|date:"M d, Y g:i A" }}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p style="color: var(--text-muted); font-size: 0.875rem;">No token transactions yet.</p>
+        {% endif %}
+        <div class="mt-4">
+            <a href="#" class="btn btn-outline w-full text-center" style="font-size: 0.875rem;">Buy more tokens</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

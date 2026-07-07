@@ -1,0 +1,108 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Pricing — Hiretalent{% endblock %}
+
+{% block head %}
+<style>
+.plan-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 1.75rem; display:flex; flex-direction:column; transition:transform 0.15s, border-color 0.15s; }
+.plan-card:hover { transform: translateY(-2px); border-color: rgba(99,102,241,0.4); }
+.plan-card.recommended { border-color: var(--primary); background: linear-gradient(135deg, rgba(99,102,241,0.08), rgba(99,102,241,0.02)); box-shadow: 0 16px 40px rgba(99,102,241,0.15); position: relative; }
+.plan-card.recommended::before {
+    content: 'MOST POPULAR'; position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+    background: linear-gradient(135deg, #6366F1, #A855F7); color: white; font-size: 0.6rem; font-weight: 800;
+    letter-spacing: 0.1em; padding: 4px 14px; border-radius: 100px; box-shadow: 0 4px 12px rgba(99,102,241,0.4);
+}
+.plan-card.current { border-color: #34D399; }
+.plan-name { font-family: 'Syne',sans-serif; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 0.4rem; }
+.plan-price { font-family: 'Syne',sans-serif; font-size: 2.5rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; margin: 1rem 0 0.3rem; }
+.plan-price-suffix { color: var(--text-muted); font-size: 0.85rem; font-weight: 500; }
+.plan-feat { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.45rem 0; font-size: 0.85rem; color: var(--text-main); }
+.plan-feat i { color: #34D399; flex-shrink: 0; margin-top: 4px; }
+</style>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header" style="margin-bottom: 2rem;">
+    <div>
+        <h1>Pricing &amp; Plans</h1>
+        <p>{% if current_sub %}You're currently on <strong>{{ current_sub.pricing_plan.name|default:'a free plan' }}</strong>.{% else %}Choose the plan that fits your hiring volume.{% endif %}</p>
+    </div>
+    {% if current_sub and current_sub.stripe_customer_id %}
+    <a href="{% url 'subscriptions:billing_portal' %}" class="btn btn-outline" style="font-size:0.85rem;padding:0.55rem 1rem;">
+        <i data-lucide="credit-card" style="width:13px;"></i> Manage Billing
+    </a>
+    {% endif %}
+</div>
+
+{% if not stripe_enabled %}
+<div style="background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.25);border-radius:12px;padding:1rem 1.25rem;margin-bottom:1.5rem;display:flex;align-items:center;gap:0.875rem;">
+    <i data-lucide="info" style="width:18px;color:#FCD34D;"></i>
+    <div style="font-size:0.85rem;">Payments are being configured. Plans are shown for preview only — contact us to subscribe.</div>
+</div>
+{% endif %}
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:1.25rem; margin-top: 1.5rem;">
+    {% for plan in plans %}
+    <div class="plan-card {% if plan.is_recommended %}recommended{% endif %} {% if current_sub.pricing_plan_id == plan.id %}current{% endif %}">
+        <div class="plan-name">{{ plan.name }}</div>
+        <p style="color:var(--text-muted); font-size:0.82rem; margin:0; min-height: 36px;">{{ plan.description|default:'' }}</p>
+
+        <div class="plan-price">
+            ${{ plan.price|floatformat:0 }}
+            <span class="plan-price-suffix">/{{ plan.interval }}</span>
+        </div>
+        {% if plan.monthly_tokens %}
+        <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:1rem;"><strong style="color:var(--primary);">{{ plan.monthly_tokens }}</strong> AI tokens per month</div>
+        {% endif %}
+
+        <div style="margin: 1rem 0; flex: 1;">
+            {% for f in plan.features %}
+            <div class="plan-feat">
+                <i data-lucide="check" style="width:13px;"></i>
+                <span>{{ f }}</span>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if current_sub.pricing_plan_id == plan.id %}
+        <button class="btn btn-outline" style="width:100%;padding:0.75rem;justify-content:center;font-size:0.875rem;border-color:#34D399;color:#34D399;cursor:default;">
+            <i data-lucide="check-circle" style="width:14px;"></i> Current Plan
+        </button>
+        {% elif stripe_enabled and plan.stripe_price_id %}
+        <form method="POST" action="{% url 'subscriptions:checkout_subscription' plan.pk %}" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="btn {% if plan.is_recommended %}btn-primary{% else %}btn-outline{% endif %}" style="width:100%;padding:0.75rem;justify-content:center;font-size:0.875rem;">
+                {% if current_sub %}Switch to {{ plan.name }}{% else %}Get {{ plan.name }}{% endif %}
+            </button>
+        </form>
+        {% else %}
+        <button class="btn btn-outline" style="width:100%;padding:0.75rem;justify-content:center;font-size:0.875rem;opacity:0.6;cursor:not-allowed;" disabled>
+            Coming Soon
+        </button>
+        {% endif %}
+    </div>
+    {% empty %}
+    <div style="grid-column:1/-1;background:var(--bg-card);border:1px dashed var(--border);border-radius:14px;padding:3rem;text-align:center;color:var(--text-muted);">
+        Pricing plans haven't been published yet. Check back soon.
+    </div>
+    {% endfor %}
+</div>
+
+<!-- FAQ -->
+<div style="margin-top: 3rem; max-width: 720px;">
+    <h2 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1.25rem;">Questions</h2>
+    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+        <details style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem;">
+            <summary style="font-weight: 600; cursor: pointer; font-size: 0.92rem;">What happens when I run out of tokens?</summary>
+            <p style="margin: 0.75rem 0 0; color: var(--text-muted); font-size: 0.85rem; line-height: 1.6;">You can top up with a one-off token pack any time, or upgrade to a higher plan with more monthly tokens included.</p>
+        </details>
+        <details style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem;">
+            <summary style="font-weight: 600; cursor: pointer; font-size: 0.92rem;">Can I cancel anytime?</summary>
+            <p style="margin: 0.75rem 0 0; color: var(--text-muted); font-size: 0.85rem; line-height: 1.6;">Yes — manage your subscription from the billing portal. Cancellations take effect at the end of the current billing period.</p>
+        </details>
+        <details style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem;">
+            <summary style="font-weight: 600; cursor: pointer; font-size: 0.92rem;">Do you offer annual discounts?</summary>
+            <p style="margin: 0.75rem 0 0; color: var(--text-muted); font-size: 0.85rem; line-height: 1.6;">Yes — annual plans get 20% off (effectively 2 months free). Switch billing interval in the billing portal.</p>
+        </details>
+    </div>
+</div>
+{% endblock %}

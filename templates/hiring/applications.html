@@ -1,0 +1,808 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load hiring_tags %}
+{% block title %}Candidates: {{ job.title }} — Hiretalent{% endblock %}
+
+{% block dashboard_content %}
+<style>
+/* ── Job Header ── */
+.meta-chip { display:inline-flex; align-items:center; gap:0.4rem; font-size:0.75rem; color:var(--text-muted); background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:6px; padding:0.25rem 0.6rem; }
+
+/* ── Stat Cards ── */
+.app-stats { display:flex; gap:0.75rem; margin-bottom:1.5rem; flex-wrap:wrap; }
+.app-stat { flex:1; min-width:90px; background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:12px; padding:0.9rem 1rem; transition:border-color 0.2s; }
+.app-stat:hover { border-color:rgba(255,255,255,0.15); }
+.app-stat-val { font-size:1.5rem; font-weight:800; font-family:'Syne',sans-serif; line-height:1; }
+.app-stat-label { font-size:0.68rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; margin-top:0.3rem; font-weight:500; }
+
+/* ── Filter Tabs ── */
+.filter-tabs { display:flex; gap:0.35rem; margin-bottom:1.25rem; flex-wrap:wrap; }
+.ftab { padding:0.3rem 0.75rem; border-radius:6px; font-size:0.77rem; font-weight:500; cursor:pointer; border:1px solid var(--border); background:transparent; color:var(--text-muted); text-decoration:none; transition:all 0.15s; }
+.ftab:hover { background:rgba(255,255,255,0.04); color:var(--text-main); }
+.ftab.active { background:rgba(99,102,241,0.12); border-color:rgba(99,102,241,0.4); color:var(--primary); }
+.ftab .count { margin-left:0.3rem; opacity:0.65; font-size:0.7rem; }
+
+/* ── Candidate Card ── */
+.cand-card { background:rgba(255,255,255,0.015); border:1px solid var(--border); border-radius:12px; margin-bottom:0.55rem; overflow:hidden; transition:border-color 0.2s; }
+.cand-card:hover { border-color:rgba(255,255,255,0.1); }
+.cand-row { display:grid; grid-template-columns:40px 1fr 160px 140px 105px auto; align-items:center; gap:1rem; padding:0.875rem 1rem; cursor:pointer; user-select:none; }
+@media (max-width:900px) { .cand-row { grid-template-columns:36px 1fr 120px auto; } .col-hide { display:none !important; } }
+
+.cand-avatar { width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:0.85rem; font-weight:700; flex-shrink:0; }
+
+/* ── Score ── */
+.score-bar-track { width:100%; height:5px; background:rgba(255,255,255,0.07); border-radius:3px; overflow:hidden; margin-top:4px; }
+.score-bar-fill { height:100%; border-radius:3px; }
+
+/* ── Status Badges ── */
+.s-badge { display:inline-flex; align-items:center; gap:0.3rem; padding:0.22rem 0.6rem; border-radius:99px; font-size:0.71rem; font-weight:600; white-space:nowrap; }
+.s-APPLIED            { background:rgba(148,163,184,0.1); color:#94A3B8; border:1px solid rgba(148,163,184,0.2); }
+.s-SCREENING          { background:rgba(99,102,241,0.12); color:#818CF8; border:1px solid rgba(99,102,241,0.28); }
+.s-SHORTLISTED        { background:rgba(6,182,212,0.1);   color:#22D3EE; border:1px solid rgba(6,182,212,0.25); }
+.s-INTERVIEW_SCHEDULED{ background:rgba(168,85,247,0.1);  color:#A78BFA; border:1px solid rgba(168,85,247,0.25);}
+.s-INTERVIEW_DONE     { background:rgba(245,158,11,0.1);  color:#FCD34D; border:1px solid rgba(245,158,11,0.25);}
+.s-OFFERED            { background:rgba(16,185,129,0.12); color:#34D399; border:1px solid rgba(16,185,129,0.3); }
+.s-HIRED              { background:rgba(16,185,129,0.2);  color:#10B981; border:1px solid rgba(16,185,129,0.4); }
+.s-REJECTED           { background:rgba(244,63,94,0.1);   color:#FB7185; border:1px solid rgba(244,63,94,0.25);}
+
+/* ── AI Analysis Expand Panel ── */
+.ai-panel { border-top:1px solid var(--border); background:rgba(0,0,0,0.2); }
+.ai-sec-lbl { font-size:0.63rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-muted); font-weight:700; margin-bottom:0.45rem; }
+.kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:0.75rem; margin-bottom:1rem; }
+.kpi-card { background:rgba(255,255,255,0.025); border:1px solid var(--border); border-radius:10px; padding:0.875rem 1rem; }
+.analysis-grid { display:grid; grid-template-columns:1fr 1fr 2fr; gap:0.875rem; }
+@media (max-width:900px) {
+  .kpi-grid { grid-template-columns:1fr 1fr; }
+  .analysis-grid { grid-template-columns:1fr; }
+}
+.chip { border-radius:5px; padding:0.18rem 0.5rem; font-size:0.75rem; font-weight:500; display:inline-block; margin:2px; }
+.chip-green { background:rgba(16,185,129,0.1);  color:#34D399; border:1px solid rgba(16,185,129,0.25); }
+.chip-red   { background:rgba(244,63,94,0.08);  color:#FB7185; border:1px solid rgba(244,63,94,0.2);  }
+.rec-badge { display:inline-flex; align-items:center; gap:0.35rem; padding:0.25rem 0.65rem; border-radius:7px; font-size:0.78rem; font-weight:700; }
+.rec-STRONG_YES { background:rgba(16,185,129,0.15);  color:#10B981; }
+.rec-YES        { background:rgba(6,182,212,0.12);   color:#22D3EE; }
+.rec-MAYBE      { background:rgba(245,158,11,0.12);  color:#FCD34D; }
+.rec-NO         { background:rgba(244,63,94,0.1);    color:#FB7185; }
+
+/* ── Action Buttons ── */
+.act-btn { display:inline-flex; align-items:center; gap:0.3rem; padding:0.28rem 0.6rem; border-radius:6px; font-size:0.74rem; font-weight:500; cursor:pointer; border:1px solid var(--border); background:transparent; color:var(--text-muted); transition:all 0.15s; text-decoration:none; white-space:nowrap; }
+.act-btn:hover { background:rgba(255,255,255,0.06); color:var(--text-main); border-color:rgba(255,255,255,0.18); }
+.act-btn-screen { background:rgba(99,102,241,0.1); color:var(--primary); border-color:rgba(99,102,241,0.3); }
+.act-btn-screen:hover { background:rgba(99,102,241,0.18); }
+
+/* ── Status Select ── */
+.stage-select { background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:6px; padding:0.28rem 0.5rem; font-size:0.74rem; color:var(--text-main); font-family:inherit; cursor:pointer; max-width:130px; }
+.stage-select:focus { outline:none; border-color:var(--primary); }
+
+/* ── Upload Modal ── */
+.modal-wrap { position:fixed; inset:0; background:rgba(0,0,0,0.8); backdrop-filter:blur(6px); z-index:200; display:flex; align-items:center; justify-content:center; }
+.modal-box { background:var(--bg-card); border:1px solid var(--border); border-radius:18px; padding:2rem; width:100%; max-width:480px; position:relative; box-shadow:0 30px 60px rgba(0,0,0,0.6); max-height:90dvh; overflow-y:auto; }
+
+.drop-zone { border:2px dashed var(--border); border-radius:12px; padding:1.75rem; text-align:center; cursor:pointer; transition:all 0.2s; position:relative; overflow:hidden; }
+.drop-zone:hover, .drop-zone.drag-over { border-color:var(--primary); background:rgba(99,102,241,0.06); }
+.drop-zone input[type=file] { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+
+/* ── Chevron ── */
+.caret { transition:transform 0.22s ease; flex-shrink:0; }
+.open .caret { transform:rotate(180deg); }
+
+/* ── Empty State ── */
+.empty-wrap { text-align:center; padding:4rem 2rem; }
+.empty-icon { width:60px; height:60px; border-radius:14px; background:rgba(99,102,241,0.08); border:1px solid rgba(99,102,241,0.2); display:flex; align-items:center; justify-content:center; margin:0 auto 1rem; }
+
+/* ── Bulk Selection ── */
+.cand-checkbox { width:16px; height:16px; accent-color:var(--primary); cursor:pointer; flex-shrink:0; }
+.bulk-bar { position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:0.75rem; padding:0.75rem 1rem; background:rgba(99,102,241,0.12); backdrop-filter:blur(12px); border:1px solid rgba(99,102,241,0.3); border-radius:10px; margin-bottom:0.875rem; font-size:0.85rem; flex-wrap:wrap; }
+.cand-card.selected { border-color:rgba(99,102,241,0.4); background:rgba(99,102,241,0.04); }
+</style>
+
+<!-- ── Page Alpine State ──────────────────────────────────────── -->
+<div x-data="bulkEmail()">
+
+<!-- ── Job Header ──────────────────────────────────────────────── -->
+<div style="margin-bottom:1.5rem;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
+        <div>
+            <a href="{% url 'hiring:job_detail' job.pk %}" style="display:inline-flex; align-items:center; gap:0.4rem; font-size:0.8rem; color:var(--text-muted); margin-bottom:0.6rem; transition:color 0.2s;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--text-muted)'">
+                <i data-lucide="arrow-left" style="width:14px;"></i> Back to Job
+            </a>
+            <h1 style="font-size:1.75rem; letter-spacing:-0.03em; margin-bottom:0.4rem;">{{ job.title }}</h1>
+            <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+                {% if job.department %}<span class="meta-chip"><i data-lucide="building" style="width:12px;"></i>{{ job.department }}</span>{% endif %}
+                {% if job.location    %}<span class="meta-chip"><i data-lucide="map-pin"  style="width:12px;"></i>{{ job.location    }}</span>{% endif %}
+                <span class="meta-chip"><i data-lucide="monitor" style="width:12px;"></i>{{ job.get_work_type_display }}</span>
+                <span class="s-badge s-{{ job.status }}">{{ job.get_status_display }}</span>
+                {% if job.application_deadline %}<span class="meta-chip"><i data-lucide="calendar" style="width:12px;"></i>Due {{ job.application_deadline|date:"M d, Y" }}</span>{% endif %}
+            </div>
+        </div>
+        <div style="display:flex; gap:0.5rem; align-self:flex-start; flex-wrap:wrap;">
+            {% if request.user.organization|org_has_addon:"BULK_EMAIL" %}
+            <button x-show="selected.length > 0" @click="openBulkModal()" class="btn btn-outline" style="padding:0.6rem 1.25rem; font-size:0.85rem; border-color:rgba(16,185,129,0.4); color:#34D399;"
+                    x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" style="display:none;">
+                <i data-lucide="mail" style="width:15px;"></i> Email <span x-text="selected.length"></span> Selected
+            </button>
+            {% endif %}
+            <a href="{% url 'interviews:schedule' job.pk %}" class="btn btn-outline" style="padding:0.6rem 1.25rem; font-size:0.85rem; border-color:rgba(99,102,241,0.4); color:#818CF8;">
+                <i data-lucide="video" style="width:15px;"></i> Schedule Interview
+            </a>
+            <button @click="uploadModalOpen = true" class="btn btn-primary" style="padding:0.6rem 1.25rem; font-size:0.85rem;">
+                <i data-lucide="upload" style="width:15px;"></i> Upload Resume
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ── Stat Cards ─────────────────────────────────────────────── -->
+<div class="app-stats">
+    <div class="app-stat" style="border-color:rgba(148,163,184,0.25);">
+        <div class="app-stat-val">{{ stats.total }}</div>
+        <div class="app-stat-label">Total</div>
+    </div>
+    <div class="app-stat" style="border-color:rgba(99,102,241,0.25);">
+        <div class="app-stat-val" style="color:#818CF8;">{{ stats.screened }}</div>
+        <div class="app-stat-label">AI Screened</div>
+    </div>
+    <div class="app-stat" style="border-color:rgba(6,182,212,0.25);">
+        <div class="app-stat-val" style="color:#22D3EE;">{{ stats.shortlisted }}</div>
+        <div class="app-stat-label">Shortlisted</div>
+    </div>
+    <div class="app-stat" style="border-color:rgba(16,185,129,0.25);">
+        <div class="app-stat-val" style="color:#34D399;">{{ stats.hired }}</div>
+        <div class="app-stat-label">Hired</div>
+    </div>
+    <div class="app-stat" style="border-color:rgba(245,158,11,0.25);">
+        <div class="app-stat-val" style="color:#FCD34D;">{{ stats.pending_screen }}</div>
+        <div class="app-stat-label">Pending Screen</div>
+    </div>
+</div>
+
+<!-- ── Status Filter Tabs ──────────────────────────────────────── -->
+<div class="filter-tabs">
+    <a href="{% url 'hiring:applications' job.pk %}" class="ftab {% if not status_filter %}active{% endif %}">
+        All <span class="count">{{ stats.total }}</span>
+    </a>
+    {% for val, label in status_choices %}
+    <a href="?status={{ val }}" class="ftab {% if status_filter == val %}active{% endif %}" {% if val == 'REJECTED' %}style="color:#FB7185;"{% endif %}>
+        {{ label }} <span class="count">{{ status_counts|get_item:val|default:0 }}</span>
+    </a>
+    {% endfor %}
+</div>
+
+<!-- ── Bulk Selection Bar ─────────────────────────────────────── -->
+{% if request.user.organization|org_has_addon:"BULK_EMAIL" %}
+<div x-show="selected.length > 0" class="bulk-bar" style="display:none;"
+     x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 -translate-y-2" x-transition:enter-end="opacity-100 translate-y-0">
+    <i data-lucide="check-square" style="width:16px; color:var(--primary); flex-shrink:0;"></i>
+    <span style="font-weight:600; color:white;"><span x-text="selected.length"></span> candidate<span x-show="selected.length != 1">s</span> selected</span>
+    <button @click="selected = []" class="act-btn" style="font-size:0.75rem; margin-left:0.25rem;">Clear</button>
+    <button @click="openBulkModal()" class="btn btn-primary" style="font-size:0.78rem; padding:0.4rem 0.875rem; margin-left:auto;">
+        <i data-lucide="send" style="width:13px;"></i> Send Email
+    </button>
+</div>
+{% endif %}
+
+<!-- ── Candidate Cards ────────────────────────────────────────── -->
+{% if applications %}
+
+<!-- Select All row -->
+{% if request.user.organization|org_has_addon:"BULK_EMAIL" %}
+<div style="display:flex; align-items:center; gap:0.5rem; padding:0.4rem 0.5rem 0.4rem 1rem; margin-bottom:0.25rem;">
+    <input type="checkbox" class="cand-checkbox" @change="toggleAll($event)" :checked="selected.length > 0 && selected.length === {{ applications|length }}">
+    <span style="font-size:0.75rem; color:var(--text-muted);">Select all</span>
+</div>
+{% endif %}
+
+{% for app in applications %}
+{% with fb=app.ai_feedback cnt=forloop.counter %}
+<div class="cand-card" x-data="{ open: false }" :class="selected.includes({{ app.pk }}) && 'selected'">
+
+    <!-- Main row (click toggles AI panel) -->
+    <div class="cand-row" :class="open && 'open'" @click="open = !open" style="grid-template-columns:{% if request.user.organization|org_has_addon:"BULK_EMAIL" %}24px {% endif %}40px 1fr 160px 140px 105px auto;">
+        <!-- Checkbox -->
+        {% if request.user.organization|org_has_addon:"BULK_EMAIL" %}
+        <div @click.stop>
+            <input type="checkbox" class="cand-checkbox" :value="{{ app.pk }}" x-model="selected">
+        </div>
+        {% endif %}
+
+        <!-- Avatar -->
+        {% with colors=cnt|avatar_color %}
+        <div class="cand-avatar" style="background:rgba({{ colors.0 }},0.12); color:{{ colors.1 }};">
+            {{ app.candidate_name|first|upper }}
+        </div>
+        {% endwith %}
+
+        <!-- Identity -->
+        <div style="min-width:0;">
+            <div style="font-weight:600; font-size:0.9rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ app.candidate_name }}</div>
+            <div style="font-size:0.75rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ app.candidate_email }}</div>
+            {% if app.candidate_phone %}<div style="font-size:0.7rem; color:var(--text-muted);">{{ app.candidate_phone }}</div>{% endif %}
+        </div>
+
+        <!-- Status -->
+        <div class="col-hide">
+            <span class="s-badge s-{{ app.status }}">{{ app.get_status_display }}</span>
+        </div>
+
+        <!-- AI Score -->
+        <div class="col-hide">
+            {% if app.ai_score is not None %}
+            <div style="font-size:0.82rem; font-weight:700; color:{% if app.ai_score >= 75 %}#34D399{% elif app.ai_score >= 50 %}#FCD34D{% else %}#FB7185{% endif %};">
+                {{ app.ai_score|floatformat:0 }}<span style="font-size:0.68rem; color:var(--text-muted); font-weight:400;">/100</span>
+            </div>
+            <div class="score-bar-track" style="width:90px;">
+                <div class="score-bar-fill" style="width:{{ app.ai_score }}%; background:{% if app.ai_score >= 75 %}#34D399{% elif app.ai_score >= 50 %}#FCD34D{% else %}#FB7185{% endif %};"></div>
+            </div>
+            {% if fb.recommendation %}
+            <span class="rec-badge rec-{{ fb.recommendation }}" style="font-size:0.63rem; padding:0.1rem 0.4rem; margin-top:3px;">{{ fb.recommendation|humanize_recommendation }}</span>
+            {% endif %}
+            {% else %}
+            <span style="font-size:0.78rem; color:var(--text-muted); font-style:italic;">Not screened</span>
+            {% endif %}
+        </div>
+
+        <!-- Applied date -->
+        <div class="col-hide" style="font-size:0.78rem; color:var(--text-muted);">{{ app.applied_at|date:"M d, Y" }}</div>
+
+        <!-- Actions -->
+        <div style="display:flex; align-items:center; gap:0.4rem; flex-wrap:nowrap;" @click.stop>
+            {% if app.resume %}
+            <a href="{{ app.resume.url }}" target="_blank" class="act-btn" title="Download CV">
+                <i data-lucide="file-down" style="width:13px;"></i> CV
+            </a>
+            {% endif %}
+
+            {% if app.ai_score is None %}
+            <form method="POST" action="{% url 'hiring:screen_application' app.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="act-btn act-btn-screen">
+                    <i data-lucide="sparkles" style="width:13px;"></i> Screen
+                </button>
+            </form>
+            {% endif %}
+
+            <!-- Stage selector -->
+            <form method="POST" action="{% url 'hiring:update_application_status' app.pk %}" id="sf-{{ app.pk }}">
+                {% csrf_token %}
+                <select name="status" class="stage-select" onchange="document.getElementById('sf-{{ app.pk }}').submit()">
+                    {% for val, lbl in status_choices %}
+                    <option value="{{ val }}" {% if app.status == val %}selected{% endif %}>{{ lbl }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+
+            <!-- Delete candidate -->
+            <div x-data="{ confirmDel: false }" @click.stop style="display:flex; align-items:center;">
+                <!-- Normal trash button -->
+                <button x-show="!confirmDel" @click="confirmDel = true"
+                        class="act-btn" title="Remove candidate"
+                        style="color:rgba(251,113,133,0.6); border-color:rgba(244,63,94,0.15); padding:0.28rem 0.5rem;"
+                        onmouseover="this.style.color='#FB7185'; this.style.borderColor='rgba(244,63,94,0.35)'; this.style.background='rgba(244,63,94,0.07)'"
+                        onmouseout="this.style.color='rgba(251,113,133,0.6)'; this.style.borderColor='rgba(244,63,94,0.15)'; this.style.background='transparent'">
+                    <i data-lucide="trash-2" style="width:13px; pointer-events:none;"></i>
+                </button>
+                <!-- Confirm state -->
+                <div x-show="confirmDel" style="display:flex; align-items:center; gap:0.3rem;">
+                    <span style="font-size:0.7rem; color:#FB7185; font-weight:600; white-space:nowrap;">Remove?</span>
+                    <form method="POST" action="{% url 'hiring:delete_application' app.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="act-btn" style="font-size:0.7rem; padding:0.22rem 0.5rem; background:rgba(244,63,94,0.12); color:#FB7185; border-color:rgba(244,63,94,0.3); font-weight:700;">Yes</button>
+                    </form>
+                    <button @click="confirmDel = false" class="act-btn" style="font-size:0.7rem; padding:0.22rem 0.5rem;">No</button>
+                </div>
+            </div>
+
+            <!-- Expand caret (only when AI feedback exists) -->
+            {% if fb %}
+            <span class="caret" style="color:var(--text-muted);">
+                <i data-lucide="chevron-down" style="width:16px; pointer-events:none;"></i>
+            </span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ── Expanded AI Panel ── -->
+    {% if fb %}
+    <div class="ai-panel" x-show="open"
+         x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         style="display:none; padding:1.125rem 1.25rem 1.375rem;">
+
+        <!-- ── Score KPI Cards ── -->
+        <div class="kpi-grid">
+
+            <!-- Recommendation -->
+            <div class="kpi-card" style="{% if fb.recommendation == 'STRONG_YES' %}border-color:rgba(16,185,129,0.25);background:rgba(16,185,129,0.05);{% elif fb.recommendation == 'YES' %}border-color:rgba(6,182,212,0.25);background:rgba(6,182,212,0.05);{% elif fb.recommendation == 'MAYBE' %}border-color:rgba(245,158,11,0.25);background:rgba(245,158,11,0.04);{% elif fb.recommendation == 'NO' %}border-color:rgba(244,63,94,0.25);background:rgba(244,63,94,0.04);{% endif %}">
+                <div class="ai-sec-lbl" style="margin-bottom:0.5rem;">Verdict</div>
+                {% if fb.recommendation %}
+                <span class="rec-badge rec-{{ fb.recommendation }}" style="display:inline-flex; font-size:0.74rem; padding:0.3rem 0.7rem;">
+                    <i data-lucide="{% if fb.recommendation == 'STRONG_YES' or fb.recommendation == 'YES' %}thumbs-up{% else %}thumbs-down{% endif %}" style="width:11px;"></i>
+                    {{ fb.recommendation|humanize_recommendation }}
+                </span>
+                <div style="font-size:0.7rem; color:var(--text-muted); margin-top:0.45rem;">
+                    {% if fb.recommendation == 'STRONG_YES' %}Highly recommended to proceed{% elif fb.recommendation == 'YES' %}Good fit — move forward{% elif fb.recommendation == 'MAYBE' %}Borderline — review manually{% else %}Not a strong match{% endif %}
+                </div>
+                {% else %}
+                <span style="color:var(--text-muted); font-size:0.8rem;">—</span>
+                {% endif %}
+            </div>
+
+            <!-- Overall Fit -->
+            {% if fb.overall_score is not None %}
+            <div class="kpi-card">
+                <div class="ai-sec-lbl" style="margin-bottom:0.4rem;">Overall Fit</div>
+                <div style="font-size:1.6rem; font-weight:800; line-height:1; margin-bottom:0.5rem; color:{% if fb.overall_score >= 75 %}#34D399{% elif fb.overall_score >= 50 %}#FCD34D{% else %}#FB7185{% endif %};">
+                    {{ fb.overall_score|floatformat:0 }}<span style="font-size:0.72rem; color:var(--text-muted); font-weight:400;">/100</span>
+                </div>
+                <div class="score-bar-track" style="height:6px;">
+                    <div class="score-bar-fill" style="width:{{ fb.overall_score }}%; background:{% if fb.overall_score >= 75 %}#34D399{% elif fb.overall_score >= 50 %}#FCD34D{% else %}#FB7185{% endif %};"></div>
+                </div>
+                <div style="font-size:0.67rem; color:var(--text-muted); margin-top:0.35rem;">{% if fb.overall_score >= 75 %}Strong match{% elif fb.overall_score >= 50 %}Moderate match{% else %}Weak match{% endif %}</div>
+            </div>
+            {% endif %}
+
+            <!-- Skills Match -->
+            {% if fb.skill_match_score is not None %}
+            <div class="kpi-card">
+                <div class="ai-sec-lbl" style="margin-bottom:0.4rem;">Skills Match</div>
+                <div style="font-size:1.6rem; font-weight:800; line-height:1; margin-bottom:0.5rem; color:#818CF8;">
+                    {{ fb.skill_match_score|floatformat:0 }}<span style="font-size:0.72rem; color:var(--text-muted); font-weight:400;">/100</span>
+                </div>
+                <div class="score-bar-track" style="height:6px;">
+                    <div class="score-bar-fill" style="width:{{ fb.skill_match_score }}%; background:#818CF8;"></div>
+                </div>
+                <div style="font-size:0.67rem; color:var(--text-muted); margin-top:0.35rem;">Technical skill alignment</div>
+            </div>
+            {% endif %}
+
+            <!-- Experience -->
+            {% if fb.experience_score is not None %}
+            <div class="kpi-card">
+                <div class="ai-sec-lbl" style="margin-bottom:0.4rem;">Experience</div>
+                {% if fb.experience_years %}
+                <div style="font-size:1.6rem; font-weight:800; line-height:1; margin-bottom:0.2rem; color:#22D3EE;">
+                    {{ fb.experience_years }}<span style="font-size:0.85rem; color:#22D3EE; font-weight:700;"> yrs</span>
+                </div>
+                <div style="font-size:0.68rem; color:var(--text-muted); margin-bottom:0.45rem;">relevant experience</div>
+                {% else %}
+                <div style="font-size:1.6rem; font-weight:800; line-height:1; margin-bottom:0.5rem; color:#22D3EE;">
+                    {{ fb.experience_score|floatformat:0 }}<span style="font-size:0.72rem; color:var(--text-muted); font-weight:400;">/100</span>
+                </div>
+                {% endif %}
+                <div class="score-bar-track" style="height:6px;">
+                    <div class="score-bar-fill" style="width:{{ fb.experience_score }}%; background:#22D3EE;"></div>
+                </div>
+                <div style="font-size:0.67rem; color:var(--text-muted); margin-top:0.35rem;">
+                    {% if fb.experience_years %}Domain match · score {{ fb.experience_score|floatformat:0 }}/100{% else %}Years &amp; domain relevance{% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+
+        <!-- ── Skill Snapshot ── -->
+        {% with matched=fb.matched_skills missing=fb.missing_skills bonus=fb.bonus_skills %}
+        <div style="background:rgba(255,255,255,0.015); border:1px solid var(--border); border-radius:10px; padding:0.875rem 1rem 0.875rem; margin-bottom:1rem;">
+
+            <!-- Header row -->
+            <div style="display:flex; align-items:center; gap:0.75rem; margin-bottom:0.7rem; flex-wrap:wrap;">
+                <div class="ai-sec-lbl" style="margin:0;">Skill Match</div>
+                <div style="display:flex; align-items:center; gap:0.6rem; margin-left:auto; flex-wrap:wrap;">
+                    {% if matched %}<span style="font-size:0.68rem; color:#34D399; display:flex; align-items:center; gap:0.3rem;"><span style="width:7px;height:7px;border-radius:50%;background:#34D399;display:inline-block;flex-shrink:0;"></span>{{ matched|length }} matched</span>{% endif %}
+                    {% if missing %}<span style="font-size:0.68rem; color:#FB7185; display:flex; align-items:center; gap:0.3rem;"><span style="width:7px;height:7px;border-radius:50%;background:#FB7185;display:inline-block;flex-shrink:0;"></span>{{ missing|length }} missing</span>{% endif %}
+                    {% if bonus %}<span style="font-size:0.68rem; color:#FCD34D; display:flex; align-items:center; gap:0.3rem;"><span style="width:7px;height:7px;border-radius:50%;background:#FCD34D;display:inline-block;flex-shrink:0;"></span>{{ bonus|length }} bonus</span>{% endif %}
+                </div>
+            </div>
+
+            <!-- Required skills row (matched green + missing red) -->
+            {% if matched or missing %}
+            <div style="display:flex; flex-wrap:wrap; gap:0.375rem; align-items:center; margin-bottom:{% if bonus %}0.5rem{% else %}0{% endif %};">
+                {% for skill in matched %}
+                <span style="display:inline-flex; align-items:center; gap:0.3rem; padding:0.22rem 0.625rem; border-radius:20px; font-size:0.76rem; font-weight:600; background:rgba(16,185,129,0.12); color:#34D399; border:1px solid rgba(16,185,129,0.28);">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    {{ skill }}
+                </span>
+                {% endfor %}
+                {% for skill in missing %}
+                <span style="display:inline-flex; align-items:center; gap:0.3rem; padding:0.22rem 0.625rem; border-radius:20px; font-size:0.76rem; font-weight:600; background:rgba(244,63,94,0.09); color:#FB7185; border:1px solid rgba(244,63,94,0.22);">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    {{ skill }}
+                </span>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Bonus skills row -->
+            {% if bonus %}
+            <div style="display:flex; flex-wrap:wrap; gap:0.375rem; align-items:center; padding-top:{% if matched or missing %}0.5rem{% else %}0{% endif %}; {% if matched or missing %}border-top:1px solid rgba(255,255,255,0.05);{% endif %}">
+                <span style="font-size:0.65rem; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:0.06em; flex-shrink:0; margin-right:0.15rem;">Bonus</span>
+                {% for skill in bonus %}
+                <span style="display:inline-flex; align-items:center; gap:0.3rem; padding:0.22rem 0.625rem; border-radius:20px; font-size:0.76rem; font-weight:600; background:rgba(251,191,36,0.1); color:#FCD34D; border:1px solid rgba(251,191,36,0.25);">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    {{ skill }}
+                </span>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if not matched and not missing and not bonus %}
+            <span style="font-size:0.78rem; color:var(--text-muted); font-style:italic;">Add required skills to the job posting to enable skill matching.</span>
+            {% endif %}
+        </div>
+        {% endwith %}
+
+        <!-- ── Analysis: Strengths | Gaps | Summary ── -->
+        <div class="analysis-grid">
+
+            <!-- Strengths -->
+            <div style="background:rgba(16,185,129,0.04); border:1px solid rgba(16,185,129,0.12); border-radius:10px; padding:0.875rem 1rem;">
+                <div class="ai-sec-lbl" style="color:#34D399; margin-bottom:0.65rem;">✅ Strengths</div>
+                {% for s in fb.strengths %}
+                <div style="display:flex; align-items:flex-start; gap:0.45rem; margin-bottom:0.5rem;">
+                    <span style="width:5px; height:5px; border-radius:50%; background:#34D399; flex-shrink:0; margin-top:6px;"></span>
+                    <span style="font-size:0.8rem; line-height:1.55; color:var(--text-muted);">{{ s }}</span>
+                </div>
+                {% empty %}
+                <span style="color:var(--text-muted); font-size:0.8rem;">—</span>
+                {% endfor %}
+            </div>
+
+            <!-- Gaps -->
+            <div style="background:rgba(244,63,94,0.04); border:1px solid rgba(244,63,94,0.12); border-radius:10px; padding:0.875rem 1rem;">
+                <div class="ai-sec-lbl" style="color:#FB7185; margin-bottom:0.65rem;">⚠️ Gaps &amp; Risks</div>
+                {% for g in fb.gaps %}
+                <div style="display:flex; align-items:flex-start; gap:0.45rem; margin-bottom:0.5rem;">
+                    <span style="width:5px; height:5px; border-radius:50%; background:#FB7185; flex-shrink:0; margin-top:6px;"></span>
+                    <span style="font-size:0.8rem; line-height:1.55; color:var(--text-muted);">{{ g }}</span>
+                </div>
+                {% empty %}
+                <div style="display:flex; align-items:center; gap:0.4rem; color:#34D399; font-size:0.8rem;">
+                    <i data-lucide="check-circle" style="width:13px;"></i> No critical gaps found
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- AI Assessment -->
+            <div style="background:rgba(99,102,241,0.04); border:1px solid rgba(99,102,241,0.12); border-radius:10px; padding:0.875rem 1rem;">
+                <div class="ai-sec-lbl" style="color:#818CF8; margin-bottom:0.65rem;">🤖 AI Assessment</div>
+                <p style="font-size:0.82rem; color:var(--text-muted); line-height:1.7; margin:0 0 0.75rem;">{{ fb.summary|default:"No summary available." }}</p>
+
+                {% if fb.relevant_projects %}
+                <div style="padding-top:0.625rem; border-top:1px solid rgba(99,102,241,0.1); margin-bottom:0.75rem;">
+                    <div style="font-size:0.63rem; font-weight:700; color:#818CF8; text-transform:uppercase; letter-spacing:0.07em; margin-bottom:0.5rem;">Key Highlights</div>
+                    {% for proj in fb.relevant_projects %}
+                    <div style="display:flex; gap:0.5rem; margin-bottom:0.45rem; align-items:flex-start;">
+                        <span style="color:#818CF8; font-size:0.72rem; flex-shrink:0; margin-top:2px; font-weight:700;">→</span>
+                        <div>
+                            <span style="font-size:0.78rem; font-weight:700; color:var(--text-main);">{{ proj.title }}</span>
+                            {% if proj.impact %}<span style="font-size:0.78rem; color:var(--text-muted);"> — {{ proj.impact }}</span>{% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% if fb.overall_score is not None %}
+                <div style="display:flex; align-items:center; gap:0.5rem; padding-top:0.6rem; border-top:1px solid rgba(99,102,241,0.12);">
+                    <span style="font-size:0.72rem; color:var(--text-muted); white-space:nowrap;">Hire confidence:</span>
+                    <div style="flex:1; height:4px; background:rgba(255,255,255,0.06); border-radius:2px; overflow:hidden;">
+                        <div style="height:100%; width:{{ fb.overall_score }}%; background:linear-gradient(90deg,{% if fb.overall_score >= 75 %}#34D399,#10B981{% elif fb.overall_score >= 50 %}#FCD34D,#F59E0B{% else %}#FB7185,#E11D48{% endif %}); border-radius:2px;"></div>
+                    </div>
+                    <span style="font-size:0.72rem; font-weight:700; color:{% if fb.overall_score >= 75 %}#34D399{% elif fb.overall_score >= 50 %}#FCD34D{% else %}#FB7185{% endif %};">{{ fb.overall_score|floatformat:0 }}%</span>
+                </div>
+                {% endif %}
+            </div>
+
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endwith %}
+{% endfor %}
+
+{% else %}
+<!-- Empty State -->
+<div class="empty-wrap">
+    <div class="empty-icon">
+        <i data-lucide="users" style="width:28px; color:var(--primary);"></i>
+    </div>
+    <h3 style="font-size:1.1rem; margin-bottom:0.5rem;">
+        {% if status_filter %}No candidates in this stage{% else %}No candidates yet{% endif %}
+    </h3>
+    <p style="color:var(--text-muted); font-size:0.875rem; margin-bottom:1.5rem;">
+        {% if status_filter %}Try a different filter or upload a new resume.{% else %}Upload the first resume to start AI-powered screening.{% endif %}
+    </p>
+    {% if status_filter %}
+    <a href="{% url 'hiring:applications' job.pk %}" class="btn btn-outline" style="font-size:0.875rem; margin-right:0.5rem;">Clear Filter</a>
+    {% endif %}
+    <button @click="uploadModalOpen = true" class="btn btn-primary" style="font-size:0.875rem;">
+        <i data-lucide="upload" style="width:15px;"></i> Upload Resume
+    </button>
+</div>
+{% endif %}
+
+<!-- ── Bulk Email Modal ─────────────────────────────────────────── -->
+{% if request.user.organization|org_has_addon:"BULK_EMAIL" %}
+<div x-show="bulkModalOpen" class="modal-wrap" style="display:none;"
+     x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100">
+    <div class="modal-box" style="max-width:540px;" @click.outside="bulkModalOpen=false">
+        <button @click="bulkModalOpen=false" style="position:absolute;top:1.25rem;right:1.25rem;background:transparent;border:none;color:var(--text-muted);cursor:pointer;">
+            <i data-lucide="x" style="width:18px;"></i>
+        </button>
+
+        <div style="display:flex;align-items:center;gap:0.875rem;margin-bottom:1.5rem;">
+            <div style="width:42px;height:42px;border-radius:10px;background:rgba(16,185,129,0.1);display:flex;align-items:center;justify-content:center;">
+                <i data-lucide="send" style="color:#34D399;width:20px;"></i>
+            </div>
+            <div>
+                <h3 style="font-size:1.05rem;font-weight:700;">Send Bulk Email</h3>
+                <p style="font-size:0.78rem;color:var(--text-muted);"><span x-text="selected.length"></span> candidate<span x-show="selected.length!=1">s</span> selected</p>
+            </div>
+        </div>
+
+        <form method="POST" action="{% url 'hiring:bulk_email_send' job.pk %}" id="bulk-email-form">
+            {% csrf_token %}
+            <template x-for="id in selected" :key="id">
+                <input type="hidden" name="application_ids" :value="id">
+            </template>
+
+            <!-- Template selector -->
+            <div style="margin-bottom:1rem;">
+                <label style="display:block;font-size:0.78rem;color:var(--text-muted);margin-bottom:0.4rem;font-weight:500;">Email Template *</label>
+                <select name="template_id" x-model="selectedTemplate" @change="applyTemplate()" class="form-input" style="width:100%;">
+                    <option value="">— Select a template —</option>
+                    <template x-for="t in emailTemplates" :key="t.id">
+                        <option :value="t.id" x-text="t.name + ' (' + t.template_type + ')'"></option>
+                    </template>
+                    <option value="custom">✏️ Write custom</option>
+                </select>
+            </div>
+
+            <!-- Subject -->
+            <div style="margin-bottom:0.875rem;">
+                <label style="display:block;font-size:0.78rem;color:var(--text-muted);margin-bottom:0.4rem;font-weight:500;">Subject</label>
+                <input type="text" name="custom_subject" x-model="emailSubject" class="form-input" placeholder="Email subject" style="width:100%;">
+            </div>
+
+            <!-- Body -->
+            <div style="margin-bottom:1rem;">
+                <label style="display:block;font-size:0.78rem;color:var(--text-muted);margin-bottom:0.4rem;font-weight:500;">
+                    Message Body
+                    <span style="font-weight:400;font-size:0.72rem;"> — use <code style="background:rgba(255,255,255,0.08);padding:0 4px;border-radius:3px;">{candidate_name}</code>, <code style="background:rgba(255,255,255,0.08);padding:0 4px;border-radius:3px;">{job_title}</code>, <code style="background:rgba(255,255,255,0.08);padding:0 4px;border-radius:3px;">{company_name}</code></span>
+                </label>
+                <textarea name="custom_body" x-model="emailBody" class="form-input" rows="7" placeholder="Dear {candidate_name}..." style="width:100%;resize:vertical;font-family:inherit;"></textarea>
+            </div>
+
+            <div style="display:flex;gap:0.75rem;">
+                <button type="button" @click="bulkModalOpen=false" class="btn btn-outline" style="flex:1;font-size:0.875rem;">Cancel</button>
+                <button type="submit" class="btn btn-primary" style="flex:2;font-size:0.875rem;" :disabled="!emailSubject||!emailBody||selected.length===0">
+                    <i data-lucide="send" style="width:15px;"></i> Send to <span x-text="selected.length"></span> Candidate<span x-show="selected.length!=1">s</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<!-- ── Upload Modal ────────────────────────────────────────────── -->
+<div class="modal-wrap" x-show="uploadModalOpen" style="display:none;" @click.self="uploadModalOpen = false">
+    <div class="modal-box">
+        <button @click="uploadModalOpen = false" style="position:absolute; top:1.25rem; right:1.25rem; background:transparent; border:none; color:var(--text-muted); cursor:pointer;">
+            <i data-lucide="x" style="width:18px;"></i>
+        </button>
+
+        <div style="display:flex; align-items:center; gap:0.875rem; margin-bottom:1.5rem;">
+            <div style="width:42px; height:42px; border-radius:10px; background:rgba(99,102,241,0.1); display:flex; align-items:center; justify-content:center;">
+                <i data-lucide="user-plus" style="color:var(--primary); width:20px;"></i>
+            </div>
+            <div>
+                <h3 style="font-size:1.05rem; font-weight:700;">Add Candidate</h3>
+                <p style="font-size:0.78rem; color:var(--text-muted);">{{ job.title }}</p>
+            </div>
+        </div>
+
+        <form method="POST" action="{% url 'hiring:upload_application' job.pk %}" enctype="multipart/form-data" style="display:flex; flex-direction:column; gap:0.875rem;"
+              x-data="resumeUpload()">
+            {% csrf_token %}
+
+            <!-- Drop Zone — first so AI can auto-fill the fields below -->
+            <div>
+                <label style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; color:var(--text-muted); margin-bottom:0.4rem; font-weight:500;">
+                    <span>Resume * <span style="font-weight:400;">(PDF, DOCX)</span></span>
+                    <span x-show="parsing" x-cloak style="display:inline-flex; align-items:center; gap:0.35rem; color:var(--primary); font-weight:600;">
+                        <i data-lucide="sparkles" style="width:12px;"></i> Reading resume…
+                    </span>
+                </label>
+                <div class="drop-zone" :class="dragging && 'drag-over'"
+                     @dragover.prevent="dragging=true"
+                     @dragleave="dragging=false"
+                     @drop.prevent="dragging=false; handleDrop($event)">
+                    <input type="file" name="resume" accept=".pdf,.doc,.docx" required x-ref="fileInput"
+                           @change="handleFile($event.target.files[0])">
+                    <div x-show="!fileName" style="pointer-events:none;">
+                        <i data-lucide="file-up" style="width:26px; color:var(--text-muted); margin-bottom:0.5rem;"></i>
+                        <div style="font-size:0.85rem; font-weight:500; margin-bottom:0.25rem;">Drop resume here or click to browse</div>
+                        <div style="font-size:0.75rem; color:var(--text-muted);"><i data-lucide="sparkles" style="width:11px; display:inline-block; vertical-align:middle;"></i> AI will auto-fill name, email and phone below</div>
+                    </div>
+                    <div x-show="fileName" style="display:flex; align-items:center; gap:0.5rem; justify-content:center; pointer-events:none;">
+                        <i data-lucide="file-check" style="width:18px; color:var(--primary);"></i>
+                        <span style="font-size:0.875rem; font-weight:500;" x-text="fileName"></span>
+                    </div>
+                </div>
+                <div x-show="parseWarning" x-cloak style="margin-top:0.4rem; padding:0.4rem 0.7rem; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25); border-radius:6px; font-size:0.72rem; color:#FCD34D;" x-text="parseWarning"></div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+                <div>
+                    <label style="display:flex; align-items:center; justify-content:space-between; font-size:0.78rem; color:var(--text-muted); margin-bottom:0.4rem; font-weight:500;">
+                        Full Name *
+                        <span x-show="aiFilled.includes('name')" x-cloak class="ai-badge" @click="clearField('name')" title="Click to clear AI-suggested value">
+                            <i data-lucide="sparkles" style="width:10px;"></i> AI ×
+                        </span>
+                    </label>
+                    <input type="text" name="candidate_name" class="form-input" :class="aiFilled.includes('name') && 'ai-input'" placeholder="John Doe" required x-model="form.name" @input="markEdited('name')">
+                </div>
+                <div>
+                    <label style="display:flex; align-items:center; justify-content:space-between; font-size:0.78rem; color:var(--text-muted); margin-bottom:0.4rem; font-weight:500;">
+                        Phone
+                        <span x-show="aiFilled.includes('phone')" x-cloak class="ai-badge" @click="clearField('phone')" title="Click to clear AI-suggested value">
+                            <i data-lucide="sparkles" style="width:10px;"></i> AI ×
+                        </span>
+                    </label>
+                    <input type="text" name="candidate_phone" class="form-input" :class="aiFilled.includes('phone') && 'ai-input'" placeholder="+91 98765 43210" x-model="form.phone" @input="markEdited('phone')">
+                </div>
+            </div>
+            <div>
+                <label style="display:flex; align-items:center; justify-content:space-between; font-size:0.78rem; color:var(--text-muted); margin-bottom:0.4rem; font-weight:500;">
+                    Email Address *
+                    <span x-show="aiFilled.includes('email')" x-cloak class="ai-badge" @click="clearField('email')" title="Click to clear AI-suggested value">
+                        <i data-lucide="sparkles" style="width:10px;"></i> AI ×
+                    </span>
+                </label>
+                <input type="email" name="candidate_email" class="form-input" :class="aiFilled.includes('email') && 'ai-input'" placeholder="john@company.com" required x-model="form.email" @input="markEdited('email')">
+            </div>
+            <div x-show="form.headline" x-cloak style="font-size:0.78rem; padding:0.55rem 0.75rem; background:rgba(99,102,241,0.06); border-radius:6px; border:1px dashed rgba(99,102,241,0.3); display:flex; align-items:flex-start; gap:0.5rem;">
+                <i data-lucide="sparkles" style="width:12px; color:var(--primary); margin-top:2px; flex-shrink:0;"></i>
+                <div style="color:var(--text-muted);"><strong style="color:var(--text-main);">AI headline:</strong> <span x-text="form.headline"></span></div>
+            </div>
+
+            <div style="display:flex; gap:0.75rem; margin-top:0.25rem;">
+                <button type="button" @click="uploadModalOpen = false" class="btn btn-outline" style="flex:1; font-size:0.875rem;">Cancel</button>
+                <button type="submit" class="btn btn-primary" style="flex:2; font-size:0.875rem;">
+                    <i data-lucide="upload" style="width:15px;"></i> Upload & Save
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+</div><!-- end x-data="bulkEmail()" -->
+
+<script>
+function bulkEmail() {
+    return {
+        selected: [],
+        bulkModalOpen: false,
+        uploadModalOpen: false,
+        fileName: '',
+        dragging: false,
+        emailTemplates: [],
+        selectedTemplate: '',
+        emailSubject: '',
+        emailBody: '',
+
+        async init() {
+            try {
+                const r = await fetch("{% url 'hiring:email_templates_json' %}");
+                const d = await r.json();
+                this.emailTemplates = d.templates || [];
+            } catch(e) {}
+        },
+
+        toggleAll(e) {
+            if (e.target.checked) {
+                this.selected = [{% for app in applications %}{{ app.pk }}{% if not forloop.last %},{% endif %}{% endfor %}];
+            } else {
+                this.selected = [];
+            }
+        },
+
+        openBulkModal() {
+            this.bulkModalOpen = true;
+            this.selectedTemplate = '';
+            this.emailSubject = '';
+            this.emailBody = '';
+            this.$nextTick(() => lucide.createIcons());
+        },
+
+        applyTemplate() {
+            if (this.selectedTemplate === 'custom' || !this.selectedTemplate) {
+                this.emailSubject = '';
+                this.emailBody = '';
+                return;
+            }
+            const tmpl = this.emailTemplates.find(t => String(t.id) === String(this.selectedTemplate));
+            if (tmpl) {
+                this.emailSubject = tmpl.subject;
+                this.emailBody = tmpl.body;
+            }
+        }
+    };
+}
+
+function resumeUpload() {
+    return {
+        fileName: '',
+        dragging: false,
+        parsing: false,
+        parseWarning: '',
+        form: { name: '', email: '', phone: '', headline: '' },
+        aiFilled: [],   // fields that were auto-filled and not yet user-edited
+
+        handleDrop(ev) {
+            const f = ev.dataTransfer.files[0];
+            if (!f) return;
+            // Reflect into the real <input type=file> so form submit picks it up
+            const dt = new DataTransfer();
+            dt.items.add(f);
+            this.$refs.fileInput.files = dt.files;
+            this.handleFile(f);
+        },
+
+        async handleFile(f) {
+            if (!f) return;
+            this.fileName = f.name;
+            this.parseWarning = '';
+            this.parsing = true;
+            try {
+                const fd = new FormData();
+                fd.append('resume', f);
+                fd.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+                const r = await fetch("{% url 'hiring:api_parse_resume' %}", { method:'POST', body: fd, credentials:'same-origin' });
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                const d = await r.json();
+                if (d.warning) this.parseWarning = d.warning;
+                const filled = [];
+                if (d.name && !this.form.name)   { this.form.name = d.name;   filled.push('name'); }
+                if (d.email && !this.form.email) { this.form.email = d.email; filled.push('email'); }
+                if (d.phone && !this.form.phone) { this.form.phone = d.phone; filled.push('phone'); }
+                if (d.headline) this.form.headline = d.headline;
+                this.aiFilled = filled;
+                this.$nextTick(() => lucide.createIcons());
+            } catch (e) {
+                this.parseWarning = 'AI auto-fill failed. Please fill the fields manually.';
+            } finally {
+                this.parsing = false;
+            }
+        },
+
+        markEdited(field) {
+            // Once the user types, remove the AI tag
+            this.aiFilled = this.aiFilled.filter(f => f !== field);
+        },
+
+        clearField(field) {
+            this.form[field] = '';
+            this.aiFilled = this.aiFilled.filter(f => f !== field);
+        },
+    };
+}
+</script>
+
+<style>
+.ai-badge {
+    display:inline-flex; align-items:center; gap:0.25rem;
+    font-size:0.6rem; font-weight:700; letter-spacing:0.04em; text-transform:uppercase;
+    padding:2px 7px; border-radius:100px;
+    background:rgba(99,102,241,0.15); color:#A5B4FC;
+    border:1px solid rgba(99,102,241,0.35);
+    cursor:pointer; user-select:none; transition:all 0.15s;
+}
+.ai-badge:hover { background:rgba(244,63,94,0.15); color:#FB7185; border-color:rgba(244,63,94,0.35); }
+.ai-input { border-color:rgba(99,102,241,0.4) !important; background:rgba(99,102,241,0.04) !important; }
+.ai-pulse { animation:aiPulse 1.4s ease-in-out infinite; }
+@keyframes aiPulse { 0%,100% { opacity:1; } 50% { opacity:0.55; } }
+[x-cloak] { display:none !important; }
+</style>
+{% endblock %}

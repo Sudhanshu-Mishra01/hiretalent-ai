@@ -1,0 +1,671 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Interview — {{ interview.job.title }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    <script src="{% static 'js/lucide.min.js' %}"></script>
+    <!-- face-api.js for cheating detection -->
+    <script defer src="{% static 'js/face-api.min.js' %}"></script>
+    {{ questions|json_script:"questions-data" }}
+    <style>
+        :root { --primary: #6366F1; --bg: #07091a; --text: #F1F5F9; --text-muted: #94A3B8; --border: rgba(255,255,255,0.1); }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; height: 100vh; overflow: hidden; }
+        body {
+            font-family: 'Inter',sans-serif; background: var(--bg); color: var(--text);
+            background-image: radial-gradient(circle at 20% 0%, rgba(99,102,241,0.10), transparent 50%),
+                              radial-gradient(circle at 80% 100%, rgba(168,85,247,0.08), transparent 55%);
+        }
+        .room { display: grid; grid-template-rows: 56px 1fr 96px; height: 100vh; }
+
+        /* Top bar */
+        .topbar {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 1.5rem; border-bottom: 1px solid var(--border);
+            background: rgba(0,0,0,0.3); backdrop-filter: blur(10px);
+        }
+        .brand { display: flex; align-items: center; gap: 0.55rem; font-family: 'Syne',sans-serif; font-weight: 800; }
+        .brand-icon { width: 26px; height: 26px; border-radius: 7px; background: linear-gradient(135deg, #6366F1, #06B6D4); display: flex; align-items: center; justify-content: center; }
+        .top-meta { display: flex; align-items: center; gap: 1rem; font-size: 0.78rem; color: var(--text-muted); }
+        .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #FB7185; animation: pulse 1.4s infinite; }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+        /* Main stage */
+        .stage { display: grid; grid-template-columns: 1fr 280px; gap: 0; }
+        .question-pane {
+            padding: 3rem 2.5rem; display: flex; flex-direction: column; justify-content: center;
+            position: relative; overflow-y: auto;
+        }
+        .q-counter { font-size: 0.7rem; color: var(--primary); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.75rem; }
+        .q-type { display: inline-block; font-size: 0.62rem; font-weight: 700; padding: 3px 9px; border-radius: 100px; letter-spacing: 0.06em; margin-bottom: 1rem; }
+        .q-tech    { background: rgba(99,102,241,0.18); color: #818CF8; }
+        .q-behav   { background: rgba(16,185,129,0.18); color: #34D399; }
+        .q-proj    { background: rgba(245,158,11,0.18); color: #FCD34D; }
+        .q-sit     { background: rgba(168,85,247,0.18); color: #C084FC; }
+        .q-text {
+            font-family: 'Syne',sans-serif; font-size: 1.65rem; font-weight: 700;
+            line-height: 1.45; letter-spacing: -0.02em; margin: 0 0 2rem; max-width: 720px;
+        }
+        .q-criteria { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 1.5rem; padding: 0.875rem 1rem; background: rgba(99,102,241,0.04); border-left: 3px solid rgba(99,102,241,0.4); border-radius: 6px; max-width: 720px; }
+
+        .transcript {
+            background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+            border-radius: 12px; padding: 1rem 1.25rem; min-height: 120px; max-width: 720px;
+            font-size: 0.92rem; line-height: 1.65; color: var(--text); overflow-y: auto;
+            max-height: 180px; width: 100%; box-sizing: border-box;
+            font-family: inherit; resize: vertical; outline: none;
+        }
+        .transcript:focus { border-color: rgba(99,102,241,0.5); }
+        .transcript-hint { font-size: 0.7rem; color: var(--text-muted); margin-top: 0.4rem; max-width: 720px; }
+        .transcript-interim { color: var(--text-muted); font-style: italic; }
+
+        /* Right sidebar */
+        .sidebar { background: rgba(0,0,0,0.3); border-left: 1px solid var(--border); padding: 1rem; display: flex; flex-direction: column; gap: 1rem; }
+        .video-tile { aspect-ratio: 16/9; background: black; border-radius: 10px; overflow: hidden; position: relative; border: 1px solid var(--border); }
+        .video-tile video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+        .video-tile-label { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,0.6); padding: 3px 8px; border-radius: 4px; font-size: 0.62rem; font-weight: 600; letter-spacing: 0.05em; }
+        .tile-status { position: absolute; bottom: 8px; right: 8px; display: flex; align-items: center; gap: 0.3rem; background: rgba(0,0,0,0.7); padding: 3px 8px; border-radius: 100px; font-size: 0.6rem; }
+        .tile-dot { width: 6px; height: 6px; border-radius: 50%; }
+        .ok { background: #34D399; }
+        .warn { background: #FCD34D; }
+        .err { background: #FB7185; }
+        .screen-tile video { transform: none; }
+
+        .monitor-stats { background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem; }
+        .monitor-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.72rem; padding: 0.3rem 0; }
+        .monitor-row + .monitor-row { border-top: 1px dashed var(--border); }
+        .monitor-label { color: var(--text-muted); display: flex; align-items: center; gap: 0.4rem; }
+
+        /* Bottom bar */
+        .bottombar {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 2rem; border-top: 1px solid var(--border); gap: 1rem;
+            background: rgba(0,0,0,0.4); backdrop-filter: blur(10px);
+        }
+        .progress-track { flex: 1; height: 6px; background: rgba(255,255,255,0.08); border-radius: 100px; overflow: hidden; max-width: 400px; }
+        .progress-fill { height: 100%; background: linear-gradient(to right, #6366F1, #818CF8); transition: width 0.4s; }
+        .btn {
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            padding: 0.6rem 1.25rem; border-radius: 10px; border: none; cursor: pointer;
+            font-family: inherit; font-size: 0.85rem; font-weight: 700; transition: all 0.15s;
+        }
+        .btn-primary { background: linear-gradient(135deg, #6366F1, #818CF8); color: white; box-shadow: 0 6px 18px rgba(99,102,241,0.4); }
+        .btn-primary:hover:not(:disabled) { transform: translateY(-1px); }
+        .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+        .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
+        .btn-ghost:hover { color: var(--text); border-color: rgba(99,102,241,0.4); }
+        .btn-danger { background: rgba(244,63,94,0.15); border: 1px solid rgba(244,63,94,0.4); color: #FB7185; }
+
+        /* Toast / warning */
+        .toast {
+            position: fixed; top: 4.5rem; left: 50%; transform: translateX(-50%) translateY(-100px);
+            background: rgba(244,63,94,0.95); color: white;
+            padding: 0.7rem 1.25rem; border-radius: 100px; font-size: 0.85rem; font-weight: 600;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.4); z-index: 100;
+            display: flex; align-items: center; gap: 0.5rem;
+            transition: transform 0.35s cubic-bezier(.34,1.56,.64,1), opacity 0.3s; opacity: 0;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+        /* Recording indicator */
+        .rec-indicator { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.75rem; background: rgba(244,63,94,0.15); border: 1px solid rgba(244,63,94,0.35); border-radius: 100px; font-size: 0.7rem; font-weight: 700; color: #FB7185; }
+
+        /* Loading overlay */
+        .loading-overlay {
+            position: fixed; inset: 0; background: rgba(7,9,26,0.9); z-index: 200;
+            display: flex; align-items: center; justify-content: center; flex-direction: column;
+            gap: 1rem; backdrop-filter: blur(6px);
+        }
+        .spinner { width: 36px; height: 36px; border: 3px solid rgba(255,255,255,0.1); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Complete screen */
+        .complete-screen {
+            position: fixed; inset: 0; background: var(--bg); z-index: 300;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 2rem; text-align: center;
+        }
+        .complete-icon { width: 76px; height: 76px; border-radius: 24px; background: linear-gradient(135deg, #10B981, #34D399); display: flex; align-items: center; justify-content: center; font-size: 36px; margin-bottom: 1.5rem; box-shadow: 0 16px 40px rgba(16,185,129,0.4); }
+    </style>
+</head>
+<body>
+
+<!-- Loading overlay -->
+<div id="loading-overlay" class="loading-overlay">
+    <div class="spinner"></div>
+    <div id="loading-msg" style="font-size: 0.9rem; color: var(--text-muted);">Preparing your interview…</div>
+</div>
+
+<!-- Warning toast -->
+<div id="warn-toast" class="toast">
+    <i data-lucide="alert-triangle" style="width: 16px;"></i>
+    <span id="warn-msg"></span>
+</div>
+
+<!-- Complete screen -->
+<div id="complete-screen" class="complete-screen" style="display:none;">
+    <div class="complete-icon">✓</div>
+    <h1 style="font-family:'Syne',sans-serif; font-size: 1.75rem; margin: 0 0 0.5rem;">Interview Complete</h1>
+    <p style="color: var(--text-muted); max-width: 480px; line-height: 1.6;">Thank you for completing your interview. We're analysing your responses — the recruiter will reach out with next steps soon.</p>
+    <p style="color: var(--text-muted); margin-top: 1.5rem; font-size: 0.8rem;">You can close this tab.</p>
+</div>
+
+<div class="room">
+
+    <!-- Top bar -->
+    <div class="topbar">
+        <div class="brand">
+            <div class="brand-icon"><i data-lucide="layers" style="color:white; width:14px;"></i></div>
+            <span>Hiretalent</span>
+        </div>
+        <div class="top-meta">
+            <span class="rec-indicator"><span class="tile-dot err"></span> REC</span>
+            <span><strong style="color: var(--text);" id="elapsed">00:00</strong> / {{ interview.duration_minutes }}:00</span>
+            <span>{{ interview.candidate_name }}</span>
+        </div>
+    </div>
+
+    <!-- Stage -->
+    <div class="stage">
+        <!-- Question pane -->
+        <div class="question-pane">
+            <div class="q-counter">Question <span id="q-num">1</span> of <span id="q-total">0</span></div>
+            <span class="q-type" id="q-type">TECHNICAL</span>
+            <h2 class="q-text" id="q-text">Loading question…</h2>
+            <div class="q-criteria" id="q-criteria" style="display:none;"></div>
+            <textarea class="transcript" id="transcript" placeholder="Your answer will appear here as you speak. You can edit it before submitting."></textarea>
+            <div class="transcript-hint">
+                <i data-lucide="info" style="width:11px;display:inline;vertical-align:middle;"></i>
+                Live captions may miss words. After answering, review &amp; edit your transcript — we'll also re-transcribe the audio more accurately when you click Next.
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="video-tile">
+                <video id="cam-video" autoplay muted playsinline></video>
+                <span class="video-tile-label">YOU</span>
+                <div class="tile-status">
+                    <span class="tile-dot ok" id="cam-status-dot"></span>
+                    <span id="cam-status-text">live</span>
+                </div>
+            </div>
+            <div class="video-tile screen-tile">
+                <video id="screen-video" autoplay muted playsinline></video>
+                <span class="video-tile-label">SCREEN</span>
+                <div class="tile-status">
+                    <span class="tile-dot ok" id="screen-status-dot"></span>
+                    <span id="screen-status-text">sharing</span>
+                </div>
+            </div>
+
+            <div class="monitor-stats">
+                <div style="font-size:0.65rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.06em; font-weight:600; margin-bottom:0.5rem;">Live Monitor</div>
+                <div class="monitor-row">
+                    <span class="monitor-label"><i data-lucide="user" style="width:11px;"></i> Face</span>
+                    <span id="m-face">—</span>
+                </div>
+                <div class="monitor-row">
+                    <span class="monitor-label"><i data-lucide="eye" style="width:11px;"></i> Gaze</span>
+                    <span id="m-gaze">—</span>
+                </div>
+                <div class="monitor-row">
+                    <span class="monitor-label"><i data-lucide="layout" style="width:11px;"></i> Tab</span>
+                    <span id="m-tab">focused</span>
+                </div>
+                <div class="monitor-row">
+                    <span class="monitor-label"><i data-lucide="alert-octagon" style="width:11px;"></i> Flags</span>
+                    <span id="m-flags">0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom bar -->
+    <div class="bottombar">
+        <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%;"></div></div>
+        <div style="display: flex; gap: 0.5rem;">
+            <button class="btn btn-ghost" id="btn-repeat" type="button"><i data-lucide="rotate-ccw" style="width:14px;"></i> Repeat</button>
+            <button class="btn btn-primary" id="btn-next" type="button" disabled><i data-lucide="arrow-right" style="width:14px;"></i> Next Question</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ──────────────────────────────────────────────────────────────
+// State
+// ──────────────────────────────────────────────────────────────
+const TOKEN = "{{ interview.interview_link_token }}";
+const QUESTIONS = JSON.parse(document.getElementById('questions-data').textContent || '[]');
+const URLS = {
+    event:    `/interviews/api/${TOKEN}/event/`,
+    answer:   `/interviews/api/${TOKEN}/answer/`,
+    complete: `/interviews/api/${TOKEN}/complete/`,
+};
+
+let currentQIdx = 0;
+let currentQStart = null;
+let currentTranscript = '';
+let currentInterim = '';
+let camStream = null, screenStream = null;
+let recognition = null;
+let recognitionRunning = false;
+let faceMonitorInterval = null;
+let elapsedInterval = null;
+let interviewStartTime = Date.now();
+let flagsCount = 0;
+let highSeverityCount = 0;
+let lastFaceMissingAt = 0;
+let lastEventTime = {}; // debounce by type
+let mediaRecorder = null;
+let audioChunks = [];
+
+// ──────────────────────────────────────────────────────────────
+// Utility
+// ──────────────────────────────────────────────────────────────
+function $(id) { return document.getElementById(id); }
+
+function showWarning(msg, duration = 3500) {
+    const toast = $('warn-toast');
+    $('warn-msg').textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(showWarning._t);
+    showWarning._t = setTimeout(() => toast.classList.remove('show'), duration);
+}
+
+function setLoading(msg) {
+    $('loading-overlay').style.display = msg ? 'flex' : 'none';
+    if (msg) $('loading-msg').textContent = msg;
+}
+
+// Capture a small webcam thumbnail (256x192 JPEG, ~quality 0.6) → ~20KB base64
+function captureWebcamThumb() {
+    try {
+        const video = $('cam-video');
+        if (!video || video.readyState < 2) return null;
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 192;
+        const ctx = canvas.getContext('2d');
+        // Mirror so saved thumb matches what the candidate saw
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/jpeg', 0.55);
+    } catch (e) {
+        return null;
+    }
+}
+
+// Debounced event reporter — won't spam the same type within 4s
+function reportEvent(eventType, severity, metadata = {}) {
+    const now = Date.now();
+    if (lastEventTime[eventType] && now - lastEventTime[eventType] < 4000) return;
+    lastEventTime[eventType] = now;
+    flagsCount++;
+    $('m-flags').textContent = flagsCount;
+
+    // Capture webcam thumb for evidence (skip if screen-share-stopped — no point)
+    const thumb = (eventType === 'SCREEN_SHARE_STOPPED') ? null : captureWebcamThumb();
+    if (thumb) metadata.screenshot = thumb;
+
+    fetch(URLS.event, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event_type: eventType, severity, metadata }),
+    }).then(r => r.json()).then(data => {
+        if (data.should_warn) {
+            showWarning('⚠ Suspicious activity detected. Please keep your face visible and stay on this tab.', 4500);
+        }
+        if (data.should_terminate) {
+            showWarning('Interview being terminated due to repeated violations.', 6000);
+            setTimeout(completeInterview, 2500);
+        }
+    }).catch(() => {});
+}
+
+// ──────────────────────────────────────────────────────────────
+// Media setup
+// ──────────────────────────────────────────────────────────────
+async function setupMedia() {
+    try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: true });
+        $('cam-video').srcObject = camStream;
+    } catch (e) {
+        showWarning('Camera/mic permission denied. Please refresh and allow access.', 8000);
+        throw e;
+    }
+
+    try {
+        screenStream = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'monitor' }, audio: false });
+        $('screen-video').srcObject = screenStream;
+        screenStream.getVideoTracks()[0].onended = () => {
+            $('screen-status-dot').className = 'tile-dot err';
+            $('screen-status-text').textContent = 'stopped';
+            reportEvent('SCREEN_SHARE_STOPPED', 'HIGH');
+        };
+    } catch (e) {
+        showWarning('Screen sharing is required for this interview. Please refresh and share your entire screen.', 8000);
+        throw e;
+    }
+}
+
+// ──────────────────────────────────────────────────────────────
+// Speech recognition (STT)
+// ──────────────────────────────────────────────────────────────
+function setupSpeechRecognition() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+        showWarning('Speech recognition not supported. Please use Chrome or Edge.', 8000);
+        return false;
+    }
+    recognition = new SR();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = 'en-US';
+
+    recognition.onresult = (event) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+            const r = event.results[i];
+            if (r.isFinal) {
+                currentTranscript += r[0].transcript + ' ';
+            } else {
+                interim += r[0].transcript;
+            }
+        }
+        currentInterim = interim;
+        renderTranscript();
+        if (currentTranscript.trim().length > 5 || $('transcript').value.trim().length > 5) {
+            $('btn-next').disabled = false;
+        }
+    };
+    recognition.onerror = (e) => {
+        if (e.error !== 'no-speech') console.warn('STT error:', e.error);
+    };
+    recognition.onend = () => {
+        recognitionRunning = false;
+        // auto-restart immediately to minimize the word-drop gap
+        if (currentQIdx < QUESTIONS.length) {
+            setTimeout(() => {
+                try { recognition.start(); recognitionRunning = true; } catch {}
+            }, 50);
+        }
+    };
+    return true;
+}
+
+// ──────────────────────────────────────────────────────────────
+// Audio recording (per question) for Whisper fallback
+// ──────────────────────────────────────────────────────────────
+function startAudioRecording() {
+    if (!camStream) return;
+    try {
+        audioChunks = [];
+        const audioTrack = camStream.getAudioTracks()[0];
+        if (!audioTrack) return;
+        const audioOnlyStream = new MediaStream([audioTrack]);
+        // Use opus in webm — widely supported
+        const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : 'audio/webm';
+        mediaRecorder = new MediaRecorder(audioOnlyStream, { mimeType });
+        mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
+        mediaRecorder.start(1000); // 1s chunks
+    } catch (e) {
+        console.warn('Audio recording unavailable:', e);
+    }
+}
+
+async function stopAudioRecording() {
+    if (!mediaRecorder || mediaRecorder.state === 'inactive') return null;
+    return new Promise((resolve) => {
+        mediaRecorder.onstop = () => {
+            const blob = audioChunks.length ? new Blob(audioChunks, { type: 'audio/webm' }) : null;
+            audioChunks = [];
+            resolve(blob);
+        };
+        try { mediaRecorder.stop(); } catch { resolve(null); }
+    });
+}
+
+function startRecognition() {
+    if (recognition && !recognitionRunning) {
+        try { recognition.start(); recognitionRunning = true; } catch {}
+    }
+}
+
+function renderTranscript() {
+    const t = $('transcript');
+    // Only auto-fill while user hasn't manually edited
+    if (!t.dataset.edited) {
+        t.value = (currentTranscript + (currentInterim || '')).trim();
+    }
+}
+
+// ──────────────────────────────────────────────────────────────
+// Question playback (TTS)
+// ──────────────────────────────────────────────────────────────
+function speakQuestion(text) {
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = 0.95; utter.pitch = 1; utter.volume = 1;
+    speechSynthesis.speak(utter);
+}
+
+// ──────────────────────────────────────────────────────────────
+// face-api.js monitoring
+// ──────────────────────────────────────────────────────────────
+async function setupFaceMonitor() {
+    if (typeof faceapi === 'undefined') return;
+    try {
+        const modelUrl = "{% static 'face-models' %}";
+        await Promise.all([
+            faceapi.nets.tinyFaceDetector.loadFromUri(modelUrl),
+            faceapi.nets.faceLandmark68Net.loadFromUri(modelUrl),
+        ]);
+
+        const video = $('cam-video');
+        faceMonitorInterval = setInterval(async () => {
+            if (!video || video.readyState < 2) return;
+            const detections = await faceapi
+                .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 }))
+                .withFaceLandmarks();
+
+            if (detections.length === 0) {
+                $('m-face').textContent = 'missing';
+                $('m-face').style.color = '#FB7185';
+                if (Date.now() - lastFaceMissingAt > 2000) {
+                    lastFaceMissingAt = Date.now();
+                    reportEvent('FACE_NOT_DETECTED', 'MED');
+                }
+            } else if (detections.length > 1) {
+                $('m-face').textContent = `${detections.length} faces`;
+                $('m-face').style.color = '#FB7185';
+                reportEvent('MULTIPLE_FACES', 'HIGH', { count: detections.length });
+            } else {
+                $('m-face').textContent = 'ok';
+                $('m-face').style.color = '#34D399';
+                lastFaceMissingAt = 0;
+
+                // Simple gaze heuristic — nose vs eye midpoint
+                const landmarks = detections[0].landmarks;
+                const nose = landmarks.getNose()[3];
+                const leftEye = landmarks.getLeftEye();
+                const rightEye = landmarks.getRightEye();
+                const eyeMidX = (leftEye[0].x + rightEye[3].x) / 2;
+                const xOffset = Math.abs(nose.x - eyeMidX);
+                if (xOffset > 25) {
+                    $('m-gaze').textContent = 'off-screen';
+                    $('m-gaze').style.color = '#FCD34D';
+                    reportEvent('SUSPICIOUS_GAZE', 'LOW', { offset: xOffset });
+                } else {
+                    $('m-gaze').textContent = 'on-screen';
+                    $('m-gaze').style.color = '#34D399';
+                }
+            }
+        }, 1500);
+    } catch (e) {
+        console.warn('Face monitor unavailable:', e);
+    }
+}
+
+// ──────────────────────────────────────────────────────────────
+// Tab / visibility monitoring
+// ──────────────────────────────────────────────────────────────
+function setupVisibilityMonitor() {
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+            $('m-tab').textContent = 'switched';
+            $('m-tab').style.color = '#FB7185';
+            reportEvent('TAB_SWITCH', 'HIGH');
+        } else {
+            $('m-tab').textContent = 'focused';
+            $('m-tab').style.color = '#34D399';
+        }
+    });
+    window.addEventListener('blur', () => {
+        $('m-tab').textContent = 'unfocused';
+        reportEvent('TAB_SWITCH', 'HIGH');
+    });
+}
+
+// ──────────────────────────────────────────────────────────────
+// Question flow
+// ──────────────────────────────────────────────────────────────
+function loadQuestion(idx) {
+    if (idx >= QUESTIONS.length) {
+        completeInterview();
+        return;
+    }
+    currentQIdx = idx;
+    currentTranscript = '';
+    currentInterim = '';
+    currentQStart = Date.now();
+
+    const q = QUESTIONS[idx];
+    $('q-num').textContent = idx + 1;
+    $('q-total').textContent = QUESTIONS.length;
+    $('q-text').textContent = q.question;
+    $('q-criteria').textContent = q.evaluation_criteria || '';
+    $('q-criteria').style.display = q.evaluation_criteria ? 'block' : 'none';
+
+    const typeEl = $('q-type');
+    const tMap = { TECHNICAL: 'q-tech', BEHAVIORAL: 'q-behav', PROJECT: 'q-proj', SITUATIONAL: 'q-sit', MOTIVATION: 'q-sit' };
+    typeEl.className = 'q-type ' + (tMap[q.type] || 'q-tech');
+    typeEl.textContent = q.type || 'QUESTION';
+
+    const tEl = $('transcript');
+    tEl.value = '';
+    delete tEl.dataset.edited;
+    renderTranscript();
+    $('btn-next').disabled = true;
+    $('progress-fill').style.width = `${((idx + 1) / QUESTIONS.length) * 100}%`;
+
+    // Speak after a brief beat, then start recognition + audio recording
+    setTimeout(() => speakQuestion(q.question), 400);
+    startRecognition();
+    startAudioRecording();
+}
+
+async function submitCurrentAnswer() {
+    const q = QUESTIONS[currentQIdx];
+    const duration = Math.round((Date.now() - currentQStart) / 1000);
+    // Prefer the textarea value (user may have edited); fall back to live transcript
+    const editedTranscript = $('transcript').value.trim();
+    const liveTranscript = (currentTranscript + ' ' + currentInterim).trim();
+    const finalTranscript = editedTranscript || liveTranscript;
+
+    const audioBlob = await stopAudioRecording();
+
+    const formData = new FormData();
+    formData.append('question_id', q.id);
+    formData.append('transcript', finalTranscript);
+    formData.append('duration_seconds', String(duration));
+    if (audioBlob) formData.append('audio', audioBlob, `q${q.id}.webm`);
+
+    try {
+        await fetch(URLS.answer, { method: 'POST', body: formData });
+    } catch (e) {
+        console.warn('Answer submission failed:', e);
+    }
+}
+
+async function nextQuestion() {
+    $('btn-next').disabled = true;
+    await submitCurrentAnswer();
+    loadQuestion(currentQIdx + 1);
+}
+
+async function completeInterview() {
+    setLoading('Finalising your interview…');
+    try { recognition?.stop(); } catch {}
+    clearInterval(faceMonitorInterval);
+    clearInterval(elapsedInterval);
+    [camStream, screenStream].forEach(s => s?.getTracks().forEach(t => t.stop()));
+
+    try {
+        await fetch(URLS.complete, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    } catch {}
+
+    setLoading('');
+    $('complete-screen').style.display = 'flex';
+}
+
+// ──────────────────────────────────────────────────────────────
+// Timers
+// ──────────────────────────────────────────────────────────────
+function startElapsed() {
+    elapsedInterval = setInterval(() => {
+        const sec = Math.floor((Date.now() - interviewStartTime) / 1000);
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        $('elapsed').textContent = `${m}:${s}`;
+        // Auto-end at duration limit
+        if (sec >= {{ interview.duration_minutes }} * 60) completeInterview();
+    }, 1000);
+}
+
+// ──────────────────────────────────────────────────────────────
+// Boot
+// ──────────────────────────────────────────────────────────────
+async function boot() {
+    lucide.createIcons();
+    if (!QUESTIONS.length) {
+        setLoading('No questions available. Please contact the recruiter.');
+        return;
+    }
+    setLoading('Requesting camera and screen access…');
+    await setupMedia();
+    setLoading('Loading monitoring models…');
+    await setupFaceMonitor();
+    setupVisibilityMonitor();
+    setupSpeechRecognition();
+    setLoading('');
+    startElapsed();
+    loadQuestion(0);
+
+    $('btn-next').addEventListener('click', nextQuestion);
+    $('btn-repeat').addEventListener('click', () => speakQuestion(QUESTIONS[currentQIdx].question));
+
+    // Mark transcript as user-edited so live captions don't overwrite manual edits
+    $('transcript').addEventListener('input', (e) => {
+        e.target.dataset.edited = '1';
+        if (e.target.value.trim().length > 5) $('btn-next').disabled = false;
+    });
+    window.addEventListener('beforeunload', (e) => {
+        if (currentQIdx < QUESTIONS.length) {
+            e.preventDefault();
+            e.returnValue = 'Leaving will end your interview. Are you sure?';
+        }
+    });
+}
+
+boot().catch(e => {
+    console.error(e);
+    setLoading('Could not start interview. Please refresh.');
+});
+</script>
+</body>
+</html>

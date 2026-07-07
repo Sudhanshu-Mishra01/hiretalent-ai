@@ -1,0 +1,135 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aptitude Test — {{ assignment.test.title }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    <script defer src="{% static 'js/alpine.min.js' %}"></script>
+    <script src="{% static 'js/lucide.min.js' %}"></script>
+    <style>
+        :root { --primary:#6366F1; --bg:#0A0F1E; --text:#F1F5F9; --text-muted:#94A3B8; --border:rgba(255,255,255,0.1); }
+        body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); margin:0; min-height:100vh; line-height:1.6;
+            background-image:radial-gradient(circle at 10% 0%, rgba(99,102,241,0.12), transparent 45%),
+                             radial-gradient(circle at 90% 100%, rgba(168,85,247,0.08), transparent 50%); }
+        .container { max-width:680px; margin:0 auto; padding:3rem 1.5rem 4rem; }
+        .brand { display:flex; align-items:center; gap:0.6rem; margin-bottom:2.5rem; }
+        .brand-icon { width:32px; height:32px; border-radius:9px; background:linear-gradient(135deg, #6366F1, #06B6D4); display:flex; align-items:center; justify-content:center; }
+        .card { background:rgba(15,23,42,0.7); border:1px solid var(--border); border-radius:16px; padding:2rem; backdrop-filter:blur(10px); }
+        h1 { font-family:'Syne',sans-serif; font-size:1.65rem; letter-spacing:-0.03em; margin:0 0 0.5rem; }
+        .meta { display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; padding:1rem; background:rgba(99,102,241,0.05); border:1px solid rgba(99,102,241,0.2); border-radius:12px; margin-bottom:1.5rem; }
+        .meta-lbl { font-size:0.62rem; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:0.3rem; }
+        .meta-val { font-size:0.95rem; font-weight:700; }
+        .check-row { display:flex; align-items:center; gap:0.875rem; padding:0.75rem 1rem; background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:10px; margin-bottom:0.5rem; }
+        .check-dot { width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+        .check-pending { background:rgba(148,163,184,0.15); }
+        .check-pass { background:rgba(16,185,129,0.18); color:#34D399; }
+        .check-fail { background:rgba(244,63,94,0.18); color:#FB7185; }
+        .btn-start { width:100%; padding:1rem; border-radius:12px; border:none; font-size:1rem; font-weight:700; cursor:pointer; background:linear-gradient(135deg, #6366F1, #818CF8); color:white; display:flex; align-items:center; justify-content:center; gap:0.5rem; box-shadow:0 10px 30px rgba(99,102,241,0.4); transition:transform 0.15s; font-family:inherit; }
+        .btn-start:hover:not(:disabled) { transform:translateY(-1px); }
+        .btn-start:disabled { opacity:0.5; cursor:not-allowed; box-shadow:none; }
+        @keyframes spin { to { transform:rotate(360deg); } }
+        .spin { animation:spin 0.9s linear infinite; display:inline-block; }
+    </style>
+</head>
+<body>
+<div class="container" x-data="systemCheck()">
+    <div class="brand">
+        <div class="brand-icon"><i data-lucide="layers" style="color:white;width:16px;"></i></div>
+        <span style="font-family:'Syne',sans-serif; font-weight:800; font-size:1.1rem;">Hiretalent</span>
+    </div>
+
+    <div class="card">
+        <h1>Hi {{ assignment.candidate_name }} 👋</h1>
+        <p style="color:var(--text-muted); margin:0 0 1.5rem; font-size:0.95rem;">You've been invited to take an aptitude test for <strong>{{ assignment.test.title }}</strong> at {{ assignment.test.organization.name }}.</p>
+
+        <div class="meta">
+            <div><div class="meta-lbl">Questions</div><div class="meta-val">{{ assignment.test.question_count }}</div></div>
+            <div><div class="meta-lbl">Duration</div><div class="meta-val">{{ assignment.test.duration_minutes }} min</div></div>
+            <div><div class="meta-lbl">Deadline</div><div class="meta-val">{{ assignment.deadline|date:"M d, H:i" }}</div></div>
+        </div>
+
+        <div style="padding:1rem; background:rgba(245,158,11,0.05); border:1px solid rgba(245,158,11,0.25); border-radius:10px; margin-bottom:1.5rem; font-size:0.82rem; line-height:1.55;">
+            <div style="font-weight:700; color:#FCD34D; margin-bottom:0.5rem;">📋 Before you start:</div>
+            <ul style="margin:0; padding-left:1.25rem; color:var(--text-muted);">
+                <li>Once you start, the timer will run continuously — finish in {{ assignment.test.duration_minutes }} minutes</li>
+                <li>You can submit any time before the timer ends, or it auto-submits at zero</li>
+                {% if assignment.test.proctor_enabled %}<li><strong style="color:var(--text);">AI proctoring is on</strong> — camera, mic, and tab activity will be monitored</li>{% endif %}
+                <li>Switching tabs, copying, or pasting will be flagged</li>
+                <li>Submit before <strong style="color:var(--text);">{{ assignment.deadline|date:"M d, H:i" }}</strong></li>
+            </ul>
+        </div>
+
+        {% if assignment.test.proctor_enabled %}
+        <h3 style="font-size:0.95rem; font-weight:700; margin:0 0 0.875rem;">System check</h3>
+        <div class="check-row">
+            <div class="check-dot" :class="checks.camera === 'pending' ? 'check-pending' : (checks.camera === 'pass' ? 'check-pass' : 'check-fail')">
+                <i x-show="checks.camera === 'pending'" data-lucide="loader-2" style="width:12px;" class="spin"></i>
+                <i x-show="checks.camera === 'pass'" data-lucide="check" style="width:12px;"></i>
+                <i x-show="checks.camera === 'fail'" data-lucide="x" style="width:12px;"></i>
+            </div>
+            <div style="flex:1;"><div style="font-size:0.875rem; font-weight:600;">Camera access</div><div style="font-size:0.72rem; color:var(--text-muted);" x-text="checkLabels.camera"></div></div>
+        </div>
+        <div class="check-row">
+            <div class="check-dot" :class="checks.browser === 'pending' ? 'check-pending' : (checks.browser === 'pass' ? 'check-pass' : 'check-fail')">
+                <i x-show="checks.browser === 'pending'" data-lucide="loader-2" style="width:12px;" class="spin"></i>
+                <i x-show="checks.browser === 'pass'" data-lucide="check" style="width:12px;"></i>
+                <i x-show="checks.browser === 'fail'" data-lucide="x" style="width:12px;"></i>
+            </div>
+            <div style="flex:1;"><div style="font-size:0.875rem; font-weight:600;">Browser compatibility</div><div style="font-size:0.72rem; color:var(--text-muted);" x-text="checkLabels.browser"></div></div>
+        </div>
+        {% endif %}
+
+        <label style="display:flex; align-items:flex-start; gap:0.6rem; font-size:0.8rem; color:var(--text-muted); margin:1.25rem 0; cursor:pointer; padding:0.75rem; border-radius:10px; background:rgba(255,255,255,0.02); border:1px solid var(--border);">
+            <input type="checkbox" x-model="consent" style="margin-top:2px;">
+            <span>I confirm I'm {{ assignment.candidate_name }} and I'll take this test myself{% if assignment.test.proctor_enabled %}. I consent to camera monitoring during the test{% endif %}.</span>
+        </label>
+
+        {% if assignment.is_joinable %}
+        <a href="{% url 'aptitude:room' assignment.invite_token %}" class="btn-start" :class="(!ready || !consent) && 'disabled-link'" :style="(!ready || !consent) && 'pointer-events:none;opacity:0.5;cursor:not-allowed;'"
+            @click.prevent="if(ready && consent) window.location.href = '{% url 'aptitude:room' assignment.invite_token %}'">
+            <i data-lucide="play-circle" style="width:18px;"></i> Start Test
+        </a>
+        {% else %}
+        <button class="btn-start" disabled><i data-lucide="clock" style="width:18px;"></i> Deadline passed</button>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function systemCheck() {
+    return {
+        checks: { camera: '{% if assignment.test.proctor_enabled %}pending{% else %}pass{% endif %}', browser: 'pending' },
+        checkLabels: { camera: 'Checking…', browser: 'Checking…' },
+        consent: false,
+        get ready() {
+            return Object.values(this.checks).every(v => v === 'pass');
+        },
+        async init() {
+            await this.runChecks();
+            lucide.createIcons();
+        },
+        async runChecks() {
+            const ua = navigator.userAgent;
+            const isChromium = /Chrome|Chromium|Edg/.test(ua) && !/OPR/.test(ua);
+            if (isChromium) { this.checks.browser = 'pass'; this.checkLabels.browser = 'Chrome / Edge — supported'; }
+            else if (/Firefox/.test(ua)) { this.checks.browser = 'pass'; this.checkLabels.browser = 'Firefox — supported'; }
+            else { this.checks.browser = 'fail'; this.checkLabels.browser = 'Use Chrome or Edge for best results'; }
+
+            {% if assignment.test.proctor_enabled %}
+            try {
+                const s = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                this.checks.camera = 'pass'; this.checkLabels.camera = 'Camera ready';
+                s.getTracks().forEach(t => t.stop());
+            } catch (e) {
+                this.checks.camera = 'fail'; this.checkLabels.camera = 'Please allow camera access';
+            }
+            {% endif %}
+            lucide.createIcons();
+        }
+    }
+}
+document.addEventListener('DOMContentLoaded', () => lucide.createIcons());
+</script>
+</body>
+</html>

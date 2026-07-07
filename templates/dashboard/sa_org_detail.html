@@ -1,0 +1,330 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}{{ org.name }} — Super Admin{% endblock %}
+
+{% block head %}
+<style>
+.tab-bar { display:flex; gap:0.25rem; border-bottom:1px solid var(--border); margin-bottom:1.5rem; overflow-x:auto; }
+.tab-btn { padding:0.7rem 1.1rem; background:transparent; border:none; color:var(--text-muted); font-family:inherit; font-size:0.85rem; font-weight:600; cursor:pointer; border-bottom:2px solid transparent; transition:all 0.15s; white-space:nowrap; display:flex; align-items:center; gap:0.4rem; }
+.tab-btn:hover { color:var(--text-main); }
+.tab-btn.active { color:var(--primary); border-bottom-color:var(--primary); }
+.tab-pane { display:none; }
+.tab-pane.active { display:block; }
+
+.kpi-grid-sa { display:grid; grid-template-columns:repeat(4,1fr); gap:0.875rem; margin-bottom:1.5rem; }
+@media (max-width:900px) { .kpi-grid-sa { grid-template-columns:repeat(2,1fr); } }
+.kpi-tile { background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:1rem 1.25rem; }
+.kpi-lbl { font-size:0.65rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.06em; font-weight:600; }
+.kpi-val { font-family:'Syne',sans-serif; font-size:1.5rem; font-weight:800; letter-spacing:-0.03em; line-height:1; margin-top:0.4rem; }
+
+.card { background:var(--bg-card); border:1px solid var(--border); border-radius:14px; padding:1.25rem; margin-bottom:1rem; }
+
+.note { background:rgba(245,158,11,0.05); border-left:3px solid rgba(245,158,11,0.4); border-radius:6px; padding:0.875rem 1rem; margin-bottom:0.6rem; }
+.note.pinned { background:rgba(99,102,241,0.06); border-left-color:var(--primary); }
+
+table.data { width:100%; border-collapse:collapse; font-size:0.82rem; }
+table.data th { text-align:left; padding:0.6rem 0.875rem; font-size:0.65rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; background:var(--bg-input); }
+table.data td { padding:0.6rem 0.875rem; border-top:1px solid var(--border); }
+
+.pill { font-size:0.62rem; padding:2px 8px; border-radius:100px; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; }
+.pill-success { background:rgba(16,185,129,0.15); color:#34D399; }
+.pill-warn { background:rgba(245,158,11,0.15); color:#FCD34D; }
+.pill-danger { background:rgba(244,63,94,0.15); color:#FB7185; }
+.pill-info { background:rgba(99,102,241,0.15); color:#818CF8; }
+.pill-muted { background:rgba(148,163,184,0.15); color:var(--text-muted); }
+</style>
+{% endblock %}
+
+{% block dashboard_content %}
+
+<!-- Sticky Header -->
+{% with ref=request.META.HTTP_REFERER %}
+<div style="position:sticky; top:0; z-index:10; background:var(--bg-dark); padding-bottom:1rem; margin-bottom:1.5rem; border-bottom:1px solid var(--border);">
+    {% if '/admin/orgs/' in ref %}
+        <a href="{% url 'dashboard:all_orgs' %}" style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.78rem;color:var(--text-muted);margin-bottom:0.5rem;">
+            <i data-lucide="arrow-left" style="width:14px;"></i> All Organizations
+        </a>
+    {% elif '/admin/users/' in ref %}
+        <a href="{% url 'dashboard:sa_user_search' %}" style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.78rem;color:var(--text-muted);margin-bottom:0.5rem;">
+            <i data-lucide="arrow-left" style="width:14px;"></i> User Search
+        </a>
+    {% elif '/admin/payments/' in ref %}
+        <a href="{% url 'dashboard:admin_payments' %}" style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.78rem;color:var(--text-muted);margin-bottom:0.5rem;">
+            <i data-lucide="arrow-left" style="width:14px;"></i> Payments
+        </a>
+    {% elif '/admin/audit-log/' in ref %}
+        <a href="{% url 'dashboard:admin_audit_log' %}" style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.78rem;color:var(--text-muted);margin-bottom:0.5rem;">
+            <i data-lucide="arrow-left" style="width:14px;"></i> Audit Log
+        </a>
+    {% else %}
+        <a href="{% url 'dashboard:command_center' %}" style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.78rem;color:var(--text-muted);margin-bottom:0.5rem;">
+            <i data-lucide="arrow-left" style="width:14px;"></i> Command Center
+        </a>
+    {% endif %}
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:1rem;">
+            <div style="width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:800;color:white;font-size:1.1rem;background:linear-gradient(135deg,hsl({{ org.name|length|add:'200' }},60%,45%),hsl({{ org.name|length|add:'240' }},70%,55%));">{{ org.name|first|upper }}</div>
+            <div>
+                <h1 style="font-size:1.5rem; letter-spacing:-0.04em; margin:0; display:flex; align-items:center; gap:0.6rem;">
+                    {{ org.name }}
+                    {% if active_sub.pricing_plan %}
+                    <span class="pill pill-info">{{ active_sub.pricing_plan.name }}</span>
+                    {% endif %}
+                    {% if not org.is_active %}<span class="pill pill-danger">Suspended</span>{% endif %}
+                </h1>
+                <div style="font-size:0.78rem; color:var(--text-muted); margin-top:0.2rem;">
+                    {{ org.industry|default:"—" }} · {{ org.size|default:"—" }} · joined {{ org.created_at|date:"M d, Y" }}
+                </div>
+            </div>
+        </div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <form method="POST" action="{% url 'dashboard:toggle_org_status' org.pk %}" style="margin:0;" onsubmit="return confirm('{% if org.is_active %}Suspend{% else %}Re-activate{% endif %} {{ org.name }}?');">
+                {% csrf_token %}
+                <button type="submit" style="background:transparent;border:1px solid {% if org.is_active %}rgba(244,63,94,0.4);color:#FB7185{% else %}rgba(16,185,129,0.4);color:#34D399{% endif %};border-radius:8px;padding:0.5rem 0.875rem;font-size:0.78rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:0.4rem;font-family:inherit;">
+                    <i data-lucide="{% if org.is_active %}ban{% else %}check{% endif %}" style="width:13px;"></i>
+                    {% if org.is_active %}Suspend{% else %}Re-activate{% endif %}
+                </button>
+            </form>
+            <a href="/admin/accounts/organization/{{ org.pk }}/change/" class="btn btn-ghost" style="font-size:0.78rem;padding:0.5rem 0.875rem;">
+                <i data-lucide="external-link" style="width:13px;"></i> DB Admin
+            </a>
+        </div>
+    </div>
+</div>
+{% endwith %}
+
+<!-- KPIs -->
+<div class="kpi-grid-sa">
+    <div class="kpi-tile">
+        <div class="kpi-lbl">Total Spent</div>
+        <div class="kpi-val" style="color:#34D399;">${{ kpis.total_spent|floatformat:0 }}</div>
+    </div>
+    <div class="kpi-tile">
+        <div class="kpi-lbl">Tokens Used</div>
+        <div class="kpi-val" style="color:#FCD34D;">{{ kpis.tokens_used }}</div>
+        <div style="font-size:0.7rem; color:var(--text-muted); margin-top:0.3rem;">Balance: <strong>{{ kpis.token_balance }}</strong></div>
+    </div>
+    <div class="kpi-tile">
+        <div class="kpi-lbl">Members</div>
+        <div class="kpi-val" style="color:#818CF8;">{{ kpis.members }}</div>
+    </div>
+    <div class="kpi-tile">
+        <div class="kpi-lbl">Jobs · Apps</div>
+        <div class="kpi-val" style="color:#22D3EE;">{{ kpis.jobs }} <span style="font-size:1rem;color:var(--text-muted);">/ {{ kpis.applications }}</span></div>
+        <div style="font-size:0.7rem;color:var(--text-muted);margin-top:0.3rem;">{{ kpis.interviews }} interviews · {{ kpis.aptitude_tests }} aptitude tests</div>
+    </div>
+</div>
+
+<!-- Tabs -->
+<div x-data="{ tab: 'overview' }">
+    <div class="tab-bar">
+        <button class="tab-btn" :class="tab === 'overview' && 'active'" @click="tab = 'overview'"><i data-lucide="layout-dashboard" style="width:13px;"></i> Overview</button>
+        <button class="tab-btn" :class="tab === 'members' && 'active'" @click="tab = 'members'"><i data-lucide="users" style="width:13px;"></i> Members ({{ members.count }})</button>
+        <button class="tab-btn" :class="tab === 'subscription' && 'active'" @click="tab = 'subscription'"><i data-lucide="repeat" style="width:13px;"></i> Subscription</button>
+        <button class="tab-btn" :class="tab === 'payments' && 'active'" @click="tab = 'payments'"><i data-lucide="receipt" style="width:13px;"></i> Payments</button>
+        <button class="tab-btn" :class="tab === 'tokens' && 'active'" @click="tab = 'tokens'"><i data-lucide="coins" style="width:13px;"></i> Tokens</button>
+        <button class="tab-btn" :class="tab === 'notes' && 'active'" @click="tab = 'notes'"><i data-lucide="sticky-note" style="width:13px;"></i> Notes ({{ notes.count }})</button>
+    </div>
+
+    <!-- Overview -->
+    <div class="tab-pane" :class="tab === 'overview' && 'active'">
+        <div style="display:grid;grid-template-columns:2fr 1fr;gap:1rem;">
+            <div class="card">
+                <h3 style="font-size:0.95rem;font-weight:700;margin-bottom:0.875rem;">Organization Details</h3>
+                <table class="data" style="background:transparent;">
+                    <tr><td style="color:var(--text-muted);width:35%;">Name</td><td>{{ org.name }}</td></tr>
+                    <tr><td style="color:var(--text-muted);">Industry</td><td>{{ org.industry|default:"—" }}</td></tr>
+                    <tr><td style="color:var(--text-muted);">Size</td><td>{{ org.size|default:"—" }}</td></tr>
+                    <tr><td style="color:var(--text-muted);">Website</td><td>{% if org.website %}<a href="{{ org.website }}" target="_blank" style="color:var(--primary);">{{ org.website }}</a>{% else %}—{% endif %}</td></tr>
+                    <tr><td style="color:var(--text-muted);">Billing email</td><td>{{ org.billing_email|default:"—" }}</td></tr>
+                    <tr><td style="color:var(--text-muted);">Created</td><td>{{ org.created_at|date:"M d, Y H:i" }}</td></tr>
+                </table>
+            </div>
+            <div class="card">
+                <h3 style="font-size:0.95rem;font-weight:700;margin-bottom:0.25rem;">Add-ons</h3>
+                <p style="font-size:0.72rem;color:var(--text-muted);margin:0 0 0.875rem;">Toggle features for this org. Changes apply immediately.</p>
+                <div style="display:flex;flex-direction:column;gap:0.4rem;">
+                    {% for ac in addon_catalog %}
+                    <form method="POST" action="{% url 'dashboard:grant_addon' org.pk %}" style="margin:0;">
+                        {% csrf_token %}
+                        <input type="hidden" name="addon_type" value="{{ ac.key }}">
+                        <input type="hidden" name="action" value="{% if ac.is_enabled %}disable{% else %}enable{% endif %}">
+                        <button type="submit" style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:0.55rem 0.75rem;border-radius:8px;cursor:pointer;font-family:inherit;text-align:left;background:{% if ac.is_enabled %}rgba(16,185,129,0.06){% else %}var(--bg-input){% endif %};border:1px solid {% if ac.is_enabled %}rgba(16,185,129,0.25){% else %}var(--border){% endif %};transition:all 0.15s;">
+                            <span style="font-size:0.82rem;color:var(--text-main);">{{ ac.label }}</span>
+                            <span class="pill {% if ac.is_enabled %}pill-success{% elif ac.request_status == 'REQUESTED' %}pill-warn{% elif ac.request_status == 'PENDING_PAYMENT' %}pill-info{% else %}pill-muted{% endif %}">
+                                {% if ac.is_enabled %}● Active{% elif ac.request_status == 'REQUESTED' %}Requested{% elif ac.request_status == 'PENDING_PAYMENT' %}Pending{% elif ac.request_status == 'REJECTED' %}Rejected{% else %}Off{% endif %}
+                            </span>
+                        </button>
+                    </form>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Members -->
+    <div class="tab-pane" :class="tab === 'members' && 'active'">
+        <div class="card" style="padding:0;overflow:hidden;">
+            <table class="data">
+                <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                {% for m in members %}
+                <tr>
+                    <td>{{ m.get_full_name|default:m.username }}</td>
+                    <td style="color:var(--text-muted);">{{ m.email }}</td>
+                    <td><span class="pill pill-info">{{ m.get_role_display }}</span>{% if m.is_org_admin %} <span class="pill pill-warn">OrgAdmin</span>{% endif %}</td>
+                    <td style="color:var(--text-muted);">{{ m.date_joined|date:"M d, Y" }}</td>
+                    <td><span class="pill {% if m.is_active %}pill-success{% else %}pill-muted{% endif %}">{% if m.is_active %}Active{% else %}Disabled{% endif %}</span></td>
+                    <td>
+                        <form method="POST" action="{% url 'dashboard:sa_impersonate' m.pk %}" style="margin:0;" onsubmit="return confirm('Impersonate {{ m.get_full_name|default:m.username|escapejs }}?');">
+                            {% csrf_token %}
+                            <input type="hidden" name="reason" value="Support from {{ request.user.username|escapejs }}">
+                            <button type="submit" style="background:transparent;border:1px solid var(--border);border-radius:6px;padding:3px 8px;font-size:0.7rem;color:var(--primary);cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:0.3rem;">
+                                <i data-lucide="key-round" style="width:11px;"></i> Impersonate
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted);">No members.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Subscription -->
+    <div class="tab-pane" :class="tab === 'subscription' && 'active'">
+        <div class="card">
+            {% if active_sub %}
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;">
+                <div>
+                    <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;margin-bottom:0.3rem;">Current Plan</div>
+                    <h2 style="font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;letter-spacing:-0.03em;margin:0;">{{ active_sub.pricing_plan.name|default:'No plan' }}</h2>
+                    <p style="color:var(--text-muted);font-size:0.85rem;margin:0.3rem 0 0;">
+                        {% if active_sub.pricing_plan %}${{ active_sub.pricing_plan.price }} / {{ active_sub.pricing_plan.interval }} · {% endif %}
+                        Started {{ active_sub.start_date|date:"M d, Y" }}
+                    </p>
+                </div>
+                <span class="pill {% if active_sub.status == 'ACTIVE' %}pill-success{% elif active_sub.status == 'TRIALING' %}pill-info{% elif active_sub.status == 'PAST_DUE' %}pill-warn{% else %}pill-danger{% endif %}">{{ active_sub.get_status_display }}</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--border);">
+                <div><div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;font-weight:600;">Current period</div><div style="font-size:0.85rem;margin-top:0.3rem;">{{ active_sub.current_period_start|date:"M d"|default:"—" }} → {{ active_sub.current_period_end|date:"M d"|default:"—" }}</div></div>
+                <div><div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;font-weight:600;">Stripe Customer</div><div style="font-size:0.82rem;font-family:'Menlo',monospace;margin-top:0.3rem;">{{ active_sub.stripe_customer_id|default:"—" }}</div></div>
+                <div><div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;font-weight:600;">Stripe Sub</div><div style="font-size:0.82rem;font-family:'Menlo',monospace;margin-top:0.3rem;">{{ active_sub.stripe_subscription_id|default:"—" }}</div></div>
+            </div>
+            {% else %}
+            <div style="text-align:center;padding:2rem;color:var(--text-muted);">
+                <i data-lucide="repeat" style="width:32px;margin-bottom:0.5rem;"></i>
+                <p style="margin:0;">No active subscription.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Payments -->
+    <div class="tab-pane" :class="tab === 'payments' && 'active'">
+        <div class="card" style="padding:0;overflow:hidden;">
+            <table class="data">
+                <thead><tr><th>When</th><th>Kind</th><th>Description</th><th style="text-align:right;">Amount</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                {% for p in payments %}
+                <tr>
+                    <td style="color:var(--text-muted);white-space:nowrap;">{{ p.created_at|date:"M d, H:i" }}</td>
+                    <td><span class="pill pill-info">{{ p.get_kind_display }}</span></td>
+                    <td style="color:var(--text-muted);">{{ p.description|truncatechars:50 }}</td>
+                    <td style="text-align:right;font-weight:700;">${{ p.amount }}</td>
+                    <td><span class="pill {% if p.status == 'SUCCEEDED' %}pill-success{% elif p.status == 'PENDING' %}pill-warn{% else %}pill-danger{% endif %}">{{ p.get_status_display }}</span></td>
+                    <td>
+                        {% if p.status == 'SUCCEEDED' and p.stripe_payment_intent_id %}
+                        <form method="POST" action="{% url 'dashboard:sa_org_refund' org.pk p.pk %}" style="margin:0;" onsubmit="return confirm('Refund ${{ p.amount }}? This calls Stripe.');">
+                            {% csrf_token %}
+                            <button type="submit" style="background:transparent;border:1px solid rgba(244,63,94,0.3);color:#FB7185;border-radius:6px;padding:3px 8px;font-size:0.7rem;cursor:pointer;font-family:inherit;">Refund</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted);">No payments.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tokens -->
+    <div class="tab-pane" :class="tab === 'tokens' && 'active'">
+        <div style="display:grid;grid-template-columns:1fr 320px;gap:1rem;">
+            <div class="card" style="padding:0;overflow:hidden;">
+                <table class="data">
+                    <thead><tr><th>When</th><th>Action</th><th style="text-align:right;">Tokens</th><th>By</th></tr></thead>
+                    <tbody>
+                    {% for t in txns %}
+                    <tr>
+                        <td style="color:var(--text-muted);white-space:nowrap;font-family:'Menlo',monospace;font-size:0.72rem;">{{ t.created_at|date:"M d H:i:s" }}</td>
+                        <td>{{ t.get_action_display }}</td>
+                        <td style="text-align:right;font-weight:700;color:{% if t.tokens_used > 0 %}#FB7185{% else %}#34D399{% endif %};">{% if t.tokens_used > 0 %}−{% endif %}{{ t.tokens_used }}</td>
+                        <td style="color:var(--text-muted);">{% if t.performed_by %}{{ t.performed_by.username }}{% else %}system{% endif %}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" style="text-align:center;padding:2rem;color:var(--text-muted);">No transactions.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div>
+                <div class="card">
+                    <h3 style="font-size:0.85rem;font-weight:700;margin-bottom:0.5rem;display:flex;align-items:center;gap:0.4rem;"><i data-lucide="gift" style="width:13px;color:#34D399;"></i> Comp Tokens</h3>
+                    <p style="font-size:0.72rem;color:var(--text-muted);margin:0 0 0.875rem;">Grant complimentary tokens. Reason required for audit.</p>
+                    <form method="POST" action="{% url 'dashboard:sa_org_comp_tokens' org.pk %}">
+                        {% csrf_token %}
+                        <input name="amount" type="number" min="1" max="10000" required placeholder="Amount" style="width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:8px;padding:0.55rem 0.75rem;color:var(--text-main);font-family:inherit;font-size:0.85rem;margin-bottom:0.5rem;outline:none;box-sizing:border-box;">
+                        <textarea name="reason" rows="3" required placeholder="Reason (e.g. 'Compensation for service outage on May 25')" style="width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:8px;padding:0.55rem 0.75rem;color:var(--text-main);font-family:inherit;font-size:0.82rem;line-height:1.5;outline:none;box-sizing:border-box;resize:vertical;margin-bottom:0.75rem;"></textarea>
+                        <button type="submit" class="btn btn-primary" style="width:100%;padding:0.6rem;font-size:0.82rem;justify-content:center;display:flex;align-items:center;gap:0.4rem;">
+                            <i data-lucide="plus-circle" style="width:13px;"></i> Grant
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notes -->
+    <div class="tab-pane" :class="tab === 'notes' && 'active'">
+        <div class="card" style="margin-bottom:1rem;">
+            <h3 style="font-size:0.85rem;font-weight:700;margin-bottom:0.875rem;">Add a note</h3>
+            <form method="POST" action="{% url 'dashboard:sa_org_add_note' org.pk %}">
+                {% csrf_token %}
+                <textarea name="body" rows="3" required placeholder="Internal note about this customer — only visible to platform staff…" style="width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:8px;padding:0.6rem 0.875rem;color:var(--text-main);font-family:inherit;font-size:0.85rem;line-height:1.55;outline:none;box-sizing:border-box;resize:vertical;margin-bottom:0.75rem;"></textarea>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.78rem;color:var(--text-muted);cursor:pointer;">
+                        <input type="checkbox" name="pinned"> Pin this note
+                    </label>
+                    <button type="submit" class="btn btn-primary" style="padding:0.55rem 1rem;font-size:0.82rem;">
+                        <i data-lucide="plus" style="width:13px;"></i> Add Note
+                    </button>
+                </div>
+            </form>
+        </div>
+        {% for n in notes %}
+        <div class="note {% if n.pinned %}pinned{% endif %}">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.75rem;margin-bottom:0.4rem;">
+                <div style="display:flex;align-items:center;gap:0.5rem;">
+                    {% if n.pinned %}<i data-lucide="pin" style="width:12px;color:var(--primary);"></i>{% endif %}
+                    <span style="font-size:0.78rem;font-weight:700;">{{ n.author.get_full_name|default:n.author.username|default:'unknown' }}</span>
+                    <span style="font-size:0.7rem;color:var(--text-muted);">{{ n.created_at|date:"M d, H:i" }}</span>
+                </div>
+                <form method="POST" action="{% url 'dashboard:sa_org_delete_note' org.pk n.pk %}" style="margin:0;" onsubmit="return confirm('Delete this note?');">
+                    {% csrf_token %}
+                    <button type="submit" style="background:transparent;border:none;color:var(--text-muted);cursor:pointer;padding:2px;"><i data-lucide="x" style="width:12px;"></i></button>
+                </form>
+            </div>
+            <div style="font-size:0.85rem;line-height:1.55;white-space:pre-wrap;">{{ n.body }}</div>
+        </div>
+        {% empty %}
+        <div style="background:var(--bg-card);border:1px dashed var(--border);border-radius:10px;padding:2rem;text-align:center;color:var(--text-muted);font-size:0.85rem;">
+            No notes yet. Add one above for the support team.
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

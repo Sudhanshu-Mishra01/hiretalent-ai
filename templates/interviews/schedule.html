@@ -1,0 +1,137 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Schedule Interview — {{ job.title }}{% endblock %}
+
+{% block head %}
+<style>
+.sched-layout { display: grid; grid-template-columns: 1fr 360px; gap: 2rem; }
+@media (max-width: 1024px) { .sched-layout { grid-template-columns: 1fr; } }
+.cand-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 0.9rem 1rem; display: flex; align-items: center; gap: 0.875rem;
+    cursor: pointer; transition: all 0.15s;
+}
+.cand-card:hover { border-color: rgba(99,102,241,0.35); }
+.cand-card.selected { border-color: var(--primary); background: rgba(99,102,241,0.06); }
+.cand-checkbox { width: 18px; height: 18px; border-radius: 5px; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.15s; background: var(--bg-input); }
+.cand-card.selected .cand-checkbox { background: var(--primary); border-color: var(--primary); }
+.cand-checkbox i { color: white; opacity: 0; transition: opacity 0.15s; }
+.cand-card.selected .cand-checkbox i { opacity: 1; }
+.cand-avatar { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 0.85rem; flex-shrink: 0; }
+.cfg-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; position: sticky; top: 1.5rem; }
+.cfg-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); font-weight: 600; margin-bottom: 0.4rem; display: block; }
+</style>
+{% endblock %}
+
+{% block dashboard_content %}
+<div style="margin-bottom: 1.5rem;">
+    <a href="{% url 'hiring:applications' job.pk %}" style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+        <i data-lucide="arrow-left" style="width: 14px;"></i> Back to Candidates
+    </a>
+    <h1 style="font-size: 1.75rem; letter-spacing: -0.04em;">Schedule AI Interview</h1>
+    <p style="font-size: 0.85rem; color: var(--text-muted);">{{ job.title }} · Pick candidates, time, and difficulty — invites send instantly.</p>
+</div>
+
+<form method="POST" x-data="schedulePage()">
+    {% csrf_token %}
+    <input type="hidden" name="application_ids" :value="selectedIds.join(',')">
+
+    <div class="sched-layout">
+        <!-- Left: Shortlisted candidates -->
+        <div>
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+                <h3 style="font-size: 0.95rem; font-weight: 700;">Shortlisted Candidates</h3>
+                <button type="button" @click="toggleAll" style="background: transparent; border: 1px solid var(--border); border-radius: 8px; padding: 0.35rem 0.75rem; font-size: 0.75rem; color: var(--text-muted); cursor: pointer;">
+                    <span x-text="selectedIds.length === candidates.length && candidates.length > 0 ? 'Deselect all' : 'Select all'"></span>
+                </button>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                {% for app in shortlisted %}
+                <div class="cand-card" :class="selectedIds.includes({{ app.pk }}) && 'selected'" @click="toggle({{ app.pk }})">
+                    <div class="cand-checkbox">
+                        <i data-lucide="check" style="width: 11px;"></i>
+                    </div>
+                    <div class="cand-avatar" style="background: linear-gradient(135deg, hsl({{ app.candidate_name|length|add:'200' }}, 60%, 45%), hsl({{ app.candidate_name|length|add:'240' }}, 70%, 55%));">
+                        {{ app.candidate_name|first|upper }}
+                    </div>
+                    <div style="flex: 1; min-width: 0;">
+                        <div style="font-weight: 600; font-size: 0.875rem;">{{ app.candidate_name }}</div>
+                        <div style="font-size: 0.72rem; color: var(--text-muted);">{{ app.candidate_email }}</div>
+                    </div>
+                    {% if app.ai_score %}
+                    <span style="font-size: 0.78rem; font-weight: 700; color: {% if app.ai_score >= 75 %}#34D399{% elif app.ai_score >= 50 %}#FCD34D{% else %}#FB7185{% endif %};">{{ app.ai_score|floatformat:0 }}</span>
+                    {% endif %}
+                </div>
+                {% empty %}
+                <div style="background: var(--bg-card); border: 1px dashed var(--border); border-radius: 12px; padding: 2.5rem; text-align: center;">
+                    <i data-lucide="user-x" style="width: 32px; color: var(--text-muted); margin-bottom: 0.75rem;"></i>
+                    <p style="color: var(--text-muted); font-size: 0.875rem;">No shortlisted candidates for this job yet. Shortlist applicants from the candidates page first.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Right: Config panel -->
+        <div>
+            <div class="cfg-panel">
+                <h3 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 1.25rem;">Interview Settings</h3>
+
+                <div style="margin-bottom: 1.25rem;">
+                    <label class="cfg-label">Date &amp; Time</label>
+                    {{ form.scheduled_at }}
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1.25rem;">
+                    <div>
+                        <label class="cfg-label">Duration (min)</label>
+                        {{ form.duration_minutes }}
+                    </div>
+                    <div>
+                        <label class="cfg-label">Difficulty</label>
+                        {{ form.difficulty }}
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 1.25rem;">
+                    <label class="cfg-label">Notes for AI (optional)</label>
+                    {{ form.interview_notes }}
+                    <p style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.4rem; line-height: 1.4;">e.g. "probe their production debugging experience and ask about scaling decisions."</p>
+                </div>
+
+                <div style="background: rgba(99,102,241,0.06); border: 1px solid rgba(99,102,241,0.2); border-radius: 10px; padding: 0.875rem; margin-bottom: 1.25rem;">
+                    <div style="font-size: 0.78rem; font-weight: 700; margin-bottom: 0.3rem;">
+                        <span x-text="selectedIds.length"></span> candidate<span x-show="selectedIds.length !== 1">s</span> selected
+                    </div>
+                    <div style="font-size: 0.72rem; color: var(--text-muted); line-height: 1.5;">
+                        AI questions will be pre-generated for each candidate based on their resume and the JD. Tokens are deducted only when an interview is completed.
+                    </div>
+                </div>
+
+                <button type="submit" :disabled="selectedIds.length === 0" class="btn btn-primary"
+                    style="width: 100%; padding: 0.75rem; font-size: 0.875rem; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 0.5rem;"
+                    :style="selectedIds.length === 0 && 'opacity:0.5;cursor:not-allowed;'">
+                    <i data-lucide="send" style="width: 15px;"></i>
+                    <span>Send <span x-text="selectedIds.length"></span> Invite<span x-show="selectedIds.length !== 1">s</span></span>
+                </button>
+            </div>
+        </div>
+    </div>
+</form>
+
+<script>
+function schedulePage() {
+    return {
+        candidates: [{% for app in shortlisted %}{{ app.pk }}{% if not forloop.last %},{% endif %}{% endfor %}],
+        selectedIds: [],
+        toggle(id) {
+            const idx = this.selectedIds.indexOf(id);
+            if (idx === -1) this.selectedIds.push(id);
+            else this.selectedIds.splice(idx, 1);
+        },
+        toggleAll() {
+            this.selectedIds = this.selectedIds.length === this.candidates.length ? [] : [...this.candidates];
+        }
+    }
+}
+</script>
+{% endblock %}

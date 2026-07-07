@@ -1,0 +1,66 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}System Health — Super Admin{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header" style="margin-bottom:1.5rem;">
+    <div>
+        <h1>System Health</h1>
+        <p>Live connectivity status for all integrations</p>
+    </div>
+    <a href="javascript:location.reload()" class="btn btn-outline" style="font-size:0.85rem;padding:0.55rem 1rem;">
+        <i data-lucide="refresh-cw" style="width:13px;"></i> Re-check
+    </a>
+</div>
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:1rem; margin-bottom:1.5rem;">
+    {% for c in checks %}
+    <div style="background:var(--bg-card); border:1px solid var(--border); border-left:4px solid {% if c.ok %}#34D399{% else %}#FB7185{% endif %}; border-radius:12px; padding:1.25rem;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.75rem;">
+            <div style="display:flex; align-items:center; gap:0.6rem;">
+                <div style="width:32px; height:32px; border-radius:9px; background:{% if c.ok %}rgba(16,185,129,0.12){% else %}rgba(244,63,94,0.12){% endif %}; display:flex; align-items:center; justify-content:center;">
+                    <i data-lucide="{{ c.icon }}" style="width:14px; color:{% if c.ok %}#34D399{% else %}#FB7185{% endif %};"></i>
+                </div>
+                <h3 style="font-size:0.95rem; font-weight:700; margin:0;">{{ c.name }}</h3>
+            </div>
+            <span style="font-size:0.62rem; font-weight:700; padding:3px 9px; border-radius:100px; {% if c.ok %}background:rgba(16,185,129,0.15);color:#34D399;{% else %}background:rgba(244,63,94,0.15);color:#FB7185;{% endif %}">
+                {% if c.ok %}✓ HEALTHY{% else %}● DOWN{% endif %}
+            </span>
+        </div>
+        <p style="font-size:0.82rem; color:{% if c.ok %}var(--text-main){% else %}#FB7185{% endif %}; margin:0 0 0.5rem;">{{ c.msg }}</p>
+        {% if c.extra %}<p style="font-size:0.72rem; color:var(--text-muted); margin:0;">{{ c.extra }}</p>{% endif %}
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Recent webhook events -->
+<div style="background:var(--bg-card); border:1px solid var(--border); border-radius:14px; overflow:hidden;">
+    <div style="display:flex; align-items:center; justify-content:space-between; padding:1rem 1.25rem; border-bottom:1px solid var(--border);">
+        <h3 style="font-size:0.95rem; font-weight:700; display:flex; align-items:center; gap:0.4rem;"><i data-lucide="webhook" style="width:14px;color:var(--primary);"></i> Recent Stripe Webhooks</h3>
+        <span style="font-size:0.7rem; color:var(--text-muted);">last 10 events</span>
+    </div>
+    <table style="width:100%; border-collapse:collapse; font-size:0.82rem;">
+        <thead>
+            <tr style="background:var(--bg-input);">
+                <th style="text-align:left; padding:0.65rem 1.25rem; font-size:0.65rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">When</th>
+                <th style="text-align:left; padding:0.65rem 1.25rem; font-size:0.65rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">Event Type</th>
+                <th style="text-align:left; padding:0.65rem 1.25rem; font-size:0.65rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">Stripe Event ID</th>
+                <th style="text-align:center; padding:0.65rem 1.25rem; font-size:0.65rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">Processed</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for w in recent_webhooks %}
+            <tr style="border-top:1px solid var(--border);">
+                <td style="padding:0.55rem 1.25rem; color:var(--text-muted); white-space:nowrap;">{{ w.received_at|date:"M d, H:i:s" }}</td>
+                <td style="padding:0.55rem 1.25rem;">{{ w.event_type }}</td>
+                <td style="padding:0.55rem 1.25rem; font-family:'Menlo',monospace; font-size:0.72rem; color:var(--text-muted);">{{ w.stripe_event_id }}</td>
+                <td style="padding:0.55rem 1.25rem; text-align:center;">
+                    <span style="font-size:0.62rem; padding:2px 7px; border-radius:100px; font-weight:700; {% if w.processed %}background:rgba(16,185,129,0.15);color:#34D399;{% else %}background:rgba(244,63,94,0.15);color:#FB7185;{% endif %}">{% if w.processed %}YES{% else %}NO{% endif %}</span>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" style="padding:2rem; text-align:center; color:var(--text-muted);">No webhooks received yet. {% if checks.0.ok %}Make sure your Stripe webhook endpoint points to <code style="background:var(--bg-input);padding:1px 4px;border-radius:4px;">{{ request.scheme }}://{{ request.get_host }}/billing/stripe/webhook/</code>{% endif %}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

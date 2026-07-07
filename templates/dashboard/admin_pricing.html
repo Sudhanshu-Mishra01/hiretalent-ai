@@ -1,0 +1,205 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Pricing Plans — Super Admin{% endblock %}
+
+{% block head %}
+<style>
+.plan-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; }
+.plan-card.recommended { border-color: rgba(99,102,241,0.5); background: linear-gradient(135deg, rgba(99,102,241,0.04), rgba(99,102,241,0.02)); }
+.field-group { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 0.875rem; }
+.field-label { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+.field-input { background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; padding: 0.55rem 0.75rem; color: var(--text-main); font-family: inherit; font-size: 0.85rem; outline: none; }
+.field-input:focus { border-color: var(--primary); }
+</style>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header" style="margin-bottom: 1.5rem;">
+    <div>
+        <h1>Pricing Plans</h1>
+        <p>Subscription tiers and one-off token packs</p>
+    </div>
+    <a href="{% url 'dashboard:platform_config' %}" class="btn btn-outline" style="font-size:0.85rem;padding:0.55rem 1rem;">
+        <i data-lucide="settings" style="width:13px;"></i> Platform Config
+    </a>
+</div>
+
+<!-- Subscription tiers -->
+<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem;">
+    <h2 style="font-size:1rem; font-weight:700;">Subscription Tiers</h2>
+    <button class="btn btn-primary" style="font-size:0.78rem;padding:0.45rem 0.875rem;" onclick="document.getElementById('new-plan-form').scrollIntoView({behavior:'smooth'});">
+        <i data-lucide="plus" style="width:12px;"></i> Add Tier
+    </button>
+</div>
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:1rem; margin-bottom:2.5rem;">
+    {% for plan in pricing_plans %}
+    <form method="POST" action="{% url 'dashboard:admin_pricing_save' plan.pk %}" class="plan-card {% if plan.is_recommended %}recommended{% endif %}">
+        {% csrf_token %}
+        <div style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:1rem;">
+            <div>
+                <span style="font-size:0.6rem; font-weight:700; letter-spacing:0.08em; color:var(--primary); text-transform:uppercase;">{{ plan.get_tier_display }}</span>
+                {% if plan.is_recommended %}
+                <span style="font-size:0.6rem; font-weight:700; padding:2px 7px; border-radius:4px; background:rgba(99,102,241,0.18); color:#818CF8; margin-left:0.3rem;">⭐ Recommended</span>
+                {% endif %}
+            </div>
+            <span style="font-size:0.7rem; padding:2px 8px; border-radius:100px; font-weight:700;
+                {% if plan.is_active %}background:rgba(16,185,129,0.15);color:#34D399;{% else %}background:rgba(148,163,184,0.15);color:var(--text-muted);{% endif %}">
+                {% if plan.is_active %}ACTIVE{% else %}OFF{% endif %}
+            </span>
+        </div>
+
+        <div class="field-group">
+            <label class="field-label">Name</label>
+            <input class="field-input" name="name" value="{{ plan.name }}" required>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
+            <div class="field-group">
+                <label class="field-label">Price (USD)</label>
+                <input class="field-input" type="number" step="0.01" name="price" value="{{ plan.price }}" required>
+            </div>
+            <div class="field-group">
+                <label class="field-label">Interval</label>
+                <select class="field-input" name="interval">
+                    <option value="month" {% if plan.interval == 'month' %}selected{% endif %}>Monthly</option>
+                    <option value="year" {% if plan.interval == 'year' %}selected{% endif %}>Annual</option>
+                </select>
+            </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
+            <div class="field-group">
+                <label class="field-label">Monthly Tokens</label>
+                <input class="field-input" type="number" name="monthly_tokens" value="{{ plan.monthly_tokens }}">
+            </div>
+            <div class="field-group">
+                <label class="field-label">Max Seats (0=∞)</label>
+                <input class="field-input" type="number" name="max_seats" value="{{ plan.max_seats }}">
+            </div>
+        </div>
+        <div class="field-group">
+            <label class="field-label">Stripe Price ID</label>
+            <input class="field-input" name="stripe_price_id" value="{{ plan.stripe_price_id }}" placeholder="price_xxxxx" style="font-family:'Menlo','Monaco',monospace; font-size:0.78rem;">
+        </div>
+        <div class="field-group">
+            <label class="field-label">Features (one per line)</label>
+            <textarea class="field-input" name="features" rows="4" style="font-family:inherit;resize:vertical;">{% for f in plan.features %}{{ f }}
+{% endfor %}</textarea>
+        </div>
+        <div class="field-group">
+            <label class="field-label">Included Add-ons (comma separated keys)</label>
+            <input class="field-input" name="included_addons" value="{{ plan.included_addons|join:',' }}" placeholder="LINKEDIN_LEADS,BULK_EMAIL" style="font-family:'Menlo','Monaco',monospace; font-size:0.78rem;">
+        </div>
+        <input type="hidden" name="tier" value="{{ plan.tier }}">
+        <div style="display:flex; gap:1rem; margin-bottom:0.875rem; font-size:0.78rem;">
+            <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer;">
+                <input type="checkbox" name="is_active" {% if plan.is_active %}checked{% endif %}> Active
+            </label>
+            <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer;">
+                <input type="checkbox" name="is_recommended" {% if plan.is_recommended %}checked{% endif %}> Recommended
+            </label>
+        </div>
+        <div style="display:flex; gap:0.5rem;">
+            <button type="submit" class="btn btn-primary" style="flex:1; padding:0.55rem; font-size:0.82rem; justify-content:center; display:flex; align-items:center; gap:0.4rem;">
+                <i data-lucide="save" style="width:13px;"></i> Save
+            </button>
+        </div>
+    </form>
+    <form method="POST" action="{% url 'dashboard:admin_pricing_archive' plan.pk %}" style="margin-top:0.5rem;" onsubmit="return confirm('{% if plan.is_active %}Archive{% else %}Restore{% endif %} plan &quot;{{ plan.name|escapejs }}&quot;? Existing subscriptions are unaffected.');">
+        {% csrf_token %}
+        <button type="submit" style="width:100%; padding:0.5rem; font-size:0.78rem; background:transparent; border:1px solid {% if plan.is_active %}rgba(244,63,94,0.3);color:#FB7185{% else %}rgba(16,185,129,0.3);color:#34D399{% endif %}; border-radius:8px; cursor:pointer; font-family:inherit; font-weight:600; display:flex; align-items:center; justify-content:center; gap:0.35rem;">
+            <i data-lucide="{% if plan.is_active %}archive{% else %}archive-restore{% endif %}" style="width:12px;"></i>
+            {% if plan.is_active %}Archive plan{% else %}Restore plan{% endif %}
+        </button>
+    </form>
+    {% empty %}
+    <div style="grid-column:1/-1; background:var(--bg-card); border:1px dashed var(--border); border-radius:14px; padding:2rem; text-align:center; color:var(--text-muted);">
+        No pricing plans yet. Create your first tier below.
+    </div>
+    {% endfor %}
+</div>
+
+<!-- New plan form -->
+<div id="new-plan-form" style="background:var(--bg-card); border:1px solid var(--border); border-radius:14px; padding:1.5rem; margin-bottom:2.5rem;">
+    <h3 style="font-size:0.95rem; font-weight:700; margin-bottom:1rem;">Add New Subscription Tier</h3>
+    <form method="POST" action="{% url 'dashboard:admin_pricing_new' %}">
+        {% csrf_token %}
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem;">
+            <div class="field-group">
+                <label class="field-label">Tier</label>
+                <select class="field-input" name="tier" required>
+                    <option value="STARTER">Starter</option>
+                    <option value="PROFESSIONAL">Professional</option>
+                    <option value="BUSINESS">Business</option>
+                    <option value="ENTERPRISE">Enterprise</option>
+                </select>
+            </div>
+            <div class="field-group">
+                <label class="field-label">Name</label>
+                <input class="field-input" name="name" required placeholder="e.g. Professional">
+            </div>
+            <div class="field-group">
+                <label class="field-label">Price (USD)</label>
+                <input class="field-input" type="number" step="0.01" name="price" required placeholder="99">
+            </div>
+            <div class="field-group">
+                <label class="field-label">Interval</label>
+                <select class="field-input" name="interval">
+                    <option value="month">Monthly</option>
+                    <option value="year">Annual</option>
+                </select>
+            </div>
+            <div class="field-group">
+                <label class="field-label">Monthly Tokens</label>
+                <input class="field-input" type="number" name="monthly_tokens" placeholder="1000">
+            </div>
+            <div class="field-group">
+                <label class="field-label">Stripe Price ID</label>
+                <input class="field-input" name="stripe_price_id" placeholder="price_xxx">
+            </div>
+        </div>
+        <div class="field-group">
+            <label class="field-label">Features (one per line)</label>
+            <textarea class="field-input" name="features" rows="4" placeholder="Up to 5 seats&#10;AI Interviews (10/mo)&#10;Aptitude Tests"></textarea>
+        </div>
+        <label style="display:inline-flex; align-items:center; gap:0.4rem; font-size:0.82rem; margin-right:1rem;">
+            <input type="checkbox" name="is_active" checked> Active
+        </label>
+        <label style="display:inline-flex; align-items:center; gap:0.4rem; font-size:0.82rem; margin-right:1rem;">
+            <input type="checkbox" name="is_recommended"> Recommended
+        </label>
+        <button type="submit" class="btn btn-primary" style="padding:0.6rem 1.25rem; font-size:0.85rem;">
+            <i data-lucide="plus-circle" style="width:14px;"></i> Create Plan
+        </button>
+    </form>
+</div>
+
+<!-- Token packs -->
+<h2 style="font-size:1rem; font-weight:700; margin-bottom:1rem;">Token Packs (one-off purchases)</h2>
+<div style="background:var(--bg-card); border:1px solid var(--border); border-radius:14px; overflow:hidden;">
+    <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
+        <thead>
+            <tr style="background:var(--bg-input);">
+                <th style="text-align:left; padding:0.75rem 1rem; font-size:0.7rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">Name</th>
+                <th style="text-align:right; padding:0.75rem 1rem; font-size:0.7rem; color:var(--text-muted); text-transform:uppercase;">Tokens</th>
+                <th style="text-align:right; padding:0.75rem 1rem; font-size:0.7rem; color:var(--text-muted); text-transform:uppercase;">Price</th>
+                <th style="text-align:left; padding:0.75rem 1rem; font-size:0.7rem; color:var(--text-muted); text-transform:uppercase;">Stripe Price ID</th>
+                <th style="text-align:center; padding:0.75rem 1rem; font-size:0.7rem; color:var(--text-muted); text-transform:uppercase;">Active</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for pack in token_packs %}
+            <tr style="border-top:1px solid var(--border);">
+                <td style="padding:0.75rem 1rem; font-weight:600;">{{ pack.name }}</td>
+                <td style="padding:0.75rem 1rem; text-align:right;">{{ pack.tokens_included }}</td>
+                <td style="padding:0.75rem 1rem; text-align:right; font-weight:700;">${{ pack.price }}</td>
+                <td style="padding:0.75rem 1rem; font-family:'Menlo',monospace; font-size:0.72rem; color:var(--text-muted);">{{ pack.stripe_price_id|default:'—' }}</td>
+                <td style="padding:0.75rem 1rem; text-align:center;">
+                    <span style="font-size:0.65rem; padding:2px 8px; border-radius:100px; {% if pack.is_active %}background:rgba(16,185,129,0.15);color:#34D399;{% else %}background:rgba(148,163,184,0.15);color:var(--text-muted);{% endif %}">{% if pack.is_active %}ON{% else %}OFF{% endif %}</span>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" style="padding:2rem; text-align:center; color:var(--text-muted);">No token packs yet. Use Django Admin to add them, or seed via shell.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

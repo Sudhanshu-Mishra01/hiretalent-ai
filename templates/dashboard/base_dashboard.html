@@ -1,0 +1,383 @@
+{% load static %}{% load hiring_tags %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Dashboard — Hiretalent{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    <script src="{% static 'js/htmx.min.js' %}"></script>
+    <script defer src="{% static 'js/alpine.min.js' %}"></script>
+    <script src="{% static 'js/lucide.min.js' %}"></script>
+    {% block head %}{% endblock %}
+    <script>
+        (function(){
+            const t = localStorage.getItem('theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
+</head>
+<body>
+<div class="dashboard-layout" x-data="{ sidebarOpen: false, lowTokenBanner: true }">
+
+<!-- Mobile Top Bar ───────────────────────────────── -->
+<div class="mobile-topbar">
+    <button class="hamburger-btn" @click="sidebarOpen = !sidebarOpen" aria-label="Toggle navigation">
+        <i data-lucide="menu" style="width:18px; height:18px;"></i>
+    </button>
+    <a href="{% url 'dashboard:home' %}" style="display:flex; align-items:center; gap:0.5rem; flex:1; min-width:0;">
+        <div class="brand-icon" style="background:linear-gradient(135deg,#6366F1,#06B6D4); width:28px; height:28px;">
+            <i data-lucide="layers" style="color:white; width:14px; height:14px;"></i>
+        </div>
+        <span style="font-family:'Syne',sans-serif; font-weight:800; font-size:0.95rem; white-space:nowrap;">Hiretalent</span>
+    </a>
+    {% if request.user.organization %}
+    <div style="display:flex; align-items:center; gap:0.35rem; background:rgba(99,102,241,0.1); border:1px solid rgba(99,102,241,0.2); border-radius:8px; padding:0.3rem 0.625rem; flex-shrink:0;">
+        <i data-lucide="zap" style="width:12px; color:var(--primary);"></i>
+        <span style="font-size:0.8rem; font-weight:700; color:var(--primary);">{{ request.user.organization.token_balance }}</span>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Sidebar Overlay (mobile) ─────────────────────── -->
+<div class="sidebar-overlay" :class="{'sidebar-open': sidebarOpen}" @click="sidebarOpen = false" style="cursor:pointer;"></div>
+
+{% if request.user.is_superuser %}
+<!-- ══════════════════════════════════════════════
+     SUPER ADMIN SIDEBAR
+═══════════════════════════════════════════════ -->
+<aside class="sidebar" :class="{'sidebar-open': sidebarOpen}">
+    <div class="sidebar-inner">
+        <!-- Brand -->
+        <a href="{% url 'dashboard:home' %}" class="sidebar-brand">
+            <div class="brand-icon" style="background: linear-gradient(135deg, #F43F5E, #a855f7);">
+                <i data-lucide="shield" style="color: white; width: 18px; height: 18px;"></i>
+            </div>
+            <div>
+                <div style="font-family: 'Syne', sans-serif; font-weight: 800; font-size: 0.95rem; line-height: 1.1;">Hiretalent</div>
+                <div style="font-size: 0.6rem; color: #F43F5E; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 1px;">Super Admin</div>
+            </div>
+        </a>
+
+        <!-- Nav -->
+        <nav style="flex: 1; overflow-y: auto;" @click="sidebarOpen = false">
+            <p class="nav-section-label" style="margin-bottom: 0.5rem;">Command Center</p>
+            <a href="{% url 'dashboard:command_center' %}" class="nav-item {% if request.resolver_match.url_name == 'command_center' or request.resolver_match.url_name == 'home' %}active{% endif %}">
+                <i data-lucide="layout-dashboard"></i> Overview
+            </a>
+
+            <div class="nav-divider"></div>
+            <p class="nav-section-label" style="margin-bottom: 0.5rem;">Customers</p>
+            <a href="{% url 'dashboard:all_orgs' %}" class="nav-item {% if request.resolver_match.url_name == 'all_orgs' or request.resolver_match.url_name == 'sa_org_detail' %}active{% endif %}">
+                <i data-lucide="building-2"></i> Organizations
+            </a>
+            <a href="{% url 'dashboard:sa_user_search' %}" class="nav-item {% if request.resolver_match.url_name == 'sa_user_search' %}active{% endif %}">
+                <i data-lucide="user-search"></i> Users
+            </a>
+
+            <div class="nav-divider"></div>
+            <p class="nav-section-label" style="margin-bottom: 0.5rem;">Revenue</p>
+            <a href="{% url 'dashboard:sa_subscription_analytics' %}" class="nav-item {% if request.resolver_match.url_name == 'sa_subscription_analytics' %}active{% endif %}">
+                <i data-lucide="trending-up"></i> Sub Analytics
+            </a>
+            <a href="{% url 'dashboard:admin_subscriptions' %}" class="nav-item {% if request.resolver_match.url_name == 'admin_subscriptions' %}active{% endif %}">
+                <i data-lucide="repeat"></i> Subscriptions
+            </a>
+            <a href="{% url 'dashboard:admin_payments' %}" class="nav-item {% if request.resolver_match.url_name == 'admin_payments' %}active{% endif %}">
+                <i data-lucide="receipt"></i> Payments
+            </a>
+            <a href="{% url 'dashboard:admin_pricing' %}" class="nav-item {% if request.resolver_match.url_name == 'admin_pricing' %}active{% endif %}">
+                <i data-lucide="tag"></i> Pricing Plans
+            </a>
+            <a href="{% url 'dashboard:sa_cost_analysis' %}" class="nav-item {% if request.resolver_match.url_name == 'sa_cost_analysis' %}active{% endif %}">
+                <i data-lucide="line-chart"></i> Cost Analysis
+            </a>
+
+            <div class="nav-divider"></div>
+            <p class="nav-section-label" style="margin-bottom: 0.5rem;">Growth</p>
+            <a href="{% url 'dashboard:sa_campaigns' %}" class="nav-item {% if request.resolver_match.url_name == 'sa_campaigns' or request.resolver_match.url_name == 'sa_campaign_detail' %}active{% endif %}">
+                <i data-lucide="mail"></i> Campaigns
+            </a>
+            <a href="{% url 'dashboard:sa_announcements' %}" class="nav-item {% if request.resolver_match.url_name == 'sa_announcements' %}active{% endif %}">
+                <i data-lucide="megaphone"></i> Announcements
+            </a>
+
+            <div class="nav-divider"></div>
+            <p class="nav-section-label" style="margin-bottom: 0.5rem;">Operations</p>
+            <a href="{% url 'dashboard:sa_system_health' %}" class="nav-item {% if request.resolver_match.url_name == 'sa_system_health' %}active{% endif %}">
+                <i data-lucide="heart-pulse"></i> System Health
+            </a>
+            <a href="{% url 'dashboard:admin_audit_log' %}" class="nav-item {% if request.resolver_match.url_name == 'admin_audit_log' %}active{% endif %}">
+                <i data-lucide="scroll-text"></i> Audit Log
+            </a>
+
+            <div class="nav-divider"></div>
+            <p class="nav-section-label" style="margin-bottom: 0.5rem;">Configuration</p>
+            <a href="{% url 'dashboard:platform_config' %}" class="nav-item {% if request.resolver_match.url_name == 'platform_config' %}active{% endif %}">
+                <i data-lucide="sliders-horizontal"></i> Platform Config
+            </a>
+            <a href="/admin/" class="nav-item">
+                <i data-lucide="database"></i> DB Admin
+                <i data-lucide="external-link" style="width: 12px; height: 12px; margin-left: auto; opacity: 0.4;"></i>
+            </a>
+        </nav>
+
+        <!-- Footer -->
+        <div style="border-top: 1px solid var(--border); padding-top: 1rem;">
+            <div class="sidebar-user">
+                <div class="user-avatar">{{ request.user.username|first|upper }}{{ request.user.last_name|first|upper }}</div>
+                <div style="flex: 1; min-width: 0;">
+                    <div style="font-size: 0.8rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ request.user.get_full_name|default:request.user.username }}</div>
+                    <div style="font-size: 0.65rem; color: #F43F5E; font-weight: 600; margin-top: 1px;">Platform Owner</div>
+                </div>
+                <div style="display: flex; gap: 0.35rem; align-items: center;">
+                    <button id="theme-toggle" style="width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--border); background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text-muted); transition: all 0.2s;" title="Toggle theme">
+                        <i data-lucide="sun" id="theme-icon" style="width: 14px; height: 14px;"></i>
+                    </button>
+                    <a href="{% url 'accounts:logout' %}" style="width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; color: var(--text-muted); transition: all 0.2s;" title="Logout">
+                        <i data-lucide="log-out" style="width: 14px; height: 14px;"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</aside>
+
+{% else %}
+<!-- ══════════════════════════════════════════════
+     ORG / HR SIDEBAR
+═══════════════════════════════════════════════ -->
+<aside class="sidebar" :class="{'sidebar-open': sidebarOpen}">
+    <div class="sidebar-inner">
+        <!-- Brand -->
+        <a href="{% url 'dashboard:home' %}" class="sidebar-brand">
+            <div class="brand-icon" style="background: linear-gradient(135deg, #6366F1, #06B6D4);">
+                <i data-lucide="layers" style="color: white; width: 18px; height: 18px;"></i>
+            </div>
+            <div>
+                <div style="font-family: 'Syne', sans-serif; font-weight: 800; font-size: 0.95rem; line-height: 1.1;">Hiretalent</div>
+                {% if request.user.organization %}
+                <div style="font-size: 0.65rem; color: var(--text-muted); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px;">{{ request.user.organization.name }}</div>
+                {% endif %}
+            </div>
+        </a>
+
+        <!-- Nav -->
+        <nav style="flex: 1;" @click="sidebarOpen = false">
+            <p class="nav-section-label" style="margin-bottom: 0.5rem;">Workspace</p>
+            <a href="{% url 'dashboard:home' %}" class="nav-item {% if request.resolver_match.url_name == 'home' %}active{% endif %}">
+                <i data-lucide="layout-dashboard"></i> Dashboard
+            </a>
+            <a href="{% url 'hiring:job_list' %}" class="nav-item {% if request.resolver_match.app_name == 'hiring' and request.resolver_match.url_name not in 'linkedin_leads linkedin_lead_detail leads_hub' %}active{% endif %}">
+                <i data-lucide="briefcase"></i> Jobs & Resumes
+            </a>
+            <a href="{% url 'hiring:leads_hub' %}" class="nav-item {% if request.resolver_match.url_name == 'leads_hub' or request.resolver_match.url_name == 'linkedin_leads' or request.resolver_match.url_name == 'linkedin_lead_detail' %}active{% endif %}">
+                <i data-lucide="users-round"></i> Leads
+            </a>
+            <a href="{% url 'interviews:list' %}" class="nav-item {% if request.resolver_match.app_name == 'interviews' %}active{% endif %}">
+                <i data-lucide="video"></i> Interviews
+            </a>
+            <a href="{% url 'aptitude:list' %}" class="nav-item {% if request.resolver_match.app_name == 'aptitude' %}active{% endif %}">
+                <i data-lucide="clipboard-list"></i> Aptitude Tests
+            </a>
+
+            {% if request.user.is_admin %}
+            <div class="nav-divider"></div>
+            <p class="nav-section-label" style="margin-bottom: 0.5rem;">Admin</p>
+            <a href="{% url 'accounts:team' %}" class="nav-item {% if request.resolver_match.view_name == 'accounts:team' %}active{% endif %}">
+                <i data-lucide="users"></i> Team
+            </a>
+            <a href="{% url 'dashboard:token_management' %}" class="nav-item {% if request.resolver_match.url_name == 'token_management' %}active{% endif %}">
+                <i data-lucide="coins"></i> Tokens & Billing
+            </a>
+            <a href="{% url 'subscriptions:pricing' %}" class="nav-item {% if request.resolver_match.url_name == 'pricing' %}active{% endif %}">
+                <i data-lucide="tag"></i> Pricing & Plans
+            </a>
+            <a href="{% url 'dashboard:addon_marketplace' %}" class="nav-item {% if request.resolver_match.url_name == 'addon_marketplace' %}active{% endif %}">
+                <i data-lucide="puzzle"></i> Add-ons
+            </a>
+            <a href="{% url 'dashboard:org_settings' %}" class="nav-item {% if request.resolver_match.url_name == 'org_settings' %}active{% endif %}">
+                <i data-lucide="settings"></i> Settings
+            </a>
+            {% endif %}
+        </nav>
+
+        <!-- Token Widget -->
+        {% if request.user.organization %}
+        <div class="token-widget">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                <span style="font-size: 0.7rem; font-weight: 600; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase;">AI Tokens</span>
+                {% if request.user.is_admin %}
+                <a href="{% url 'dashboard:buy_tokens' %}" style="font-size: 0.65rem; color: var(--primary); display: flex; align-items: center; gap: 0.2rem; font-weight: 600;">Get More <i data-lucide="arrow-right" style="width: 10px;"></i></a>
+                {% else %}
+                <i data-lucide="zap" style="width: 12px; height: 12px; color: var(--primary);"></i>
+                {% endif %}
+            </div>
+            <div style="font-size: 1.625rem; font-weight: 800; font-family: 'Syne', sans-serif; color: var(--primary); letter-spacing: -0.04em; line-height: 1;">{{ request.user.organization.token_balance }}</div>
+            <div class="token-bar-track">
+                <div class="token-bar-fill" style="width: {% if request.user.organization.token_balance > 0 %}{% widthratio request.user.organization.token_balance 200 100 %}{% else %}0{% endif %}%; max-width: 100%;"></div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Footer -->
+        <div style="border-top: 1px solid var(--border); padding-top: 1rem;">
+            <div class="sidebar-user">
+                <div class="user-avatar">{{ request.user.first_name|first|upper }}{{ request.user.last_name|first|upper }}</div>
+                <div style="flex: 1; min-width: 0;">
+                    <div style="font-size: 0.8rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ request.user.get_full_name|default:request.user.username }}</div>
+                    <div style="font-size: 0.65rem; color: var(--text-muted); margin-top: 1px;">{{ request.user.get_role_display }}</div>
+                </div>
+                <div style="display: flex; gap: 0.35rem; align-items: center;">
+                    <button id="theme-toggle" style="width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--border); background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text-muted); transition: all 0.2s;" title="Toggle theme">
+                        <i data-lucide="sun" id="theme-icon" style="width: 14px; height: 14px;"></i>
+                    </button>
+                    <a href="{% url 'accounts:logout' %}" style="width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; color: var(--text-muted); transition: all 0.2s;" title="Logout">
+                        <i data-lucide="log-out" style="width: 14px; height: 14px;"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</aside>
+{% endif %}
+
+    <!-- Main -->
+    <main class="main-content">
+        {% if request.session.impersonator_id %}
+        <div style="background:linear-gradient(135deg,rgba(245,158,11,0.18),rgba(245,158,11,0.08)); border:1px solid rgba(245,158,11,0.5); border-radius:10px; padding:0.7rem 1.1rem; margin-bottom:1.25rem; display:flex; align-items:center; justify-content:space-between; gap:1rem;">
+            <div style="display:flex; align-items:center; gap:0.6rem; font-size:0.85rem; font-weight:600; color:#FCD34D;">
+                <i data-lucide="key-round" style="width:15px;"></i>
+                Impersonating <strong style="color:white;">{{ request.user.get_full_name|default:request.user.username }}</strong> · all actions are audit-logged
+            </div>
+            <a href="{% url 'dashboard:stop_impersonation' %}" style="background:rgba(245,158,11,0.25); border:1px solid rgba(245,158,11,0.6); color:#FCD34D; border-radius:8px; padding:0.4rem 0.875rem; font-size:0.78rem; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:0.4rem;">
+                <i data-lucide="log-out" style="width:13px;"></i> Exit
+            </a>
+        </div>
+        {% endif %}
+        {% if request.user.organization and request.user.organization.token_balance < 20 %}
+        <div x-show="lowTokenBanner" style="display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1.25rem; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); border-radius: 8px; margin-bottom: 1.5rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <i data-lucide="alert-triangle" style="color: #F59E0B; width: 18px;"></i>
+                <span style="font-size: 0.875rem; color: #D97706; font-weight: 500;">
+                    Warning: Low token balance ({{ request.user.organization.token_balance }} left). Some AI features may be disabled.
+                </span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                {% if request.user.is_admin %}
+                <a href="{% url 'dashboard:buy_tokens' %}" style="font-size: 0.875rem; color: #B45309; font-weight: 600; text-decoration: underline;">Buy More</a>
+                {% endif %}
+                <button @click="lowTokenBanner = false" style="color: #F59E0B; background: transparent; border: none; cursor: pointer;"><i data-lucide="x" style="width: 16px;"></i></button>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if messages %}
+        <div style="position: relative; z-index: 1; margin-bottom: 1.5rem;">
+            {% for message in messages %}
+            <div style="display: flex; align-items: center; gap: 0.75rem; padding: 0.875rem 1.25rem; border-radius: 12px; border: 1px solid {% if message.tags == 'error' %}rgba(244,63,94,0.3){% else %}rgba(16,185,129,0.3){% endif %}; background: {% if message.tags == 'error' %}rgba(244,63,94,0.08){% else %}rgba(16,185,129,0.08){% endif %}; margin-bottom: 0.5rem; font-size: 0.875rem;">
+                <i data-lucide="{% if message.tags == 'error' %}alert-circle{% else %}check-circle{% endif %}" style="width: 16px; height: 16px; color: {% if message.tags == 'error' %}#FB7185{% else %}#34D399{% endif %}; flex-shrink: 0;"></i>
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% block dashboard_content %}{% endblock %}
+    </main>
+</div>
+
+<!-- Global Help System (org users only — SA has its own nav) -->
+{% if not request.user.is_superuser %}
+<div x-data="{ helpOpen: false }">
+    <!-- Floating Button -->
+    <button @click="helpOpen = true" style="position: fixed; bottom: 2rem; right: 2rem; width: 48px; height: 48px; border-radius: 24px; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 25px rgba(99,102,241,0.4); border: none; cursor: pointer; z-index: 40; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">
+        <i data-lucide="help-circle" style="width: 24px;"></i>
+    </button>
+
+    <!-- Backdrop -->
+    <div x-show="helpOpen" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="help-backdrop" @click="helpOpen = false" style="display: none;"></div>
+    
+    <!-- Drawer Panel (pure CSS transform) -->
+    <div class="help-drawer" :class="helpOpen && 'open'">
+        <div style="padding: 1.5rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;">
+            <h3 style="font-size: 1.125rem; font-weight: 700;">Platform Guide</h3>
+            <button @click="helpOpen = false" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer;"><i data-lucide="x" style="width: 18px;"></i></button>
+        </div>
+
+        <div style="padding: 1.5rem; flex: 1; overflow-y: auto;">
+            <h4 style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 1rem; font-weight: 600;">Token Costs</h4>
+            <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 2rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: rgba(99,102,241,0.08); border-radius: 8px;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="file-text" style="color: var(--primary); width: 16px;"></i> <span style="font-size: 0.875rem;">JD Generation</span></div>
+                    <span class="badge">5 tokens</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: rgba(6,182,212,0.08); border-radius: 8px;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="scan-face" style="color: var(--accent); width: 16px;"></i> <span style="font-size: 0.875rem;">Resume Screen</span></div>
+                    <span class="badge" style="border-color: rgba(6,182,212,0.3); background: rgba(6,182,212,0.1); color: var(--accent);">2 tokens</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: rgba(251,191,36,0.08); border-radius: 8px;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="video" style="color: #FBBF24; width: 16px;"></i> <span style="font-size: 0.875rem;">AI Interview</span></div>
+                    <span class="badge" style="border-color: rgba(251,191,36,0.3); background: rgba(251,191,36,0.1); color: #FBBF24;">10 tokens</span>
+                </div>
+            </div>
+
+            <h4 style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 1rem; font-weight: 600;">Quick Tips</h4>
+            <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 2rem;">
+                <div style="padding: 0.75rem; background: rgba(255,255,255,0.02); border-radius: 8px; border: 1px solid var(--border);">
+                    <div style="font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">🚀 AI JD Generation</div>
+                    <p style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.5;">Create a job → choose "AI Wizard" → fill title & skills → click Generate. The AI writes the full description in seconds.</p>
+                </div>
+                <div style="padding: 0.75rem; background: rgba(255,255,255,0.02); border-radius: 8px; border: 1px solid var(--border);">
+                    <div style="font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">📄 Resume Screening</div>
+                    <p style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.5;">Upload candidate resumes on any job's Candidates page, then click "AI Screen" to auto-score and shortlist.</p>
+                </div>
+                <div style="padding: 0.75rem; background: rgba(255,255,255,0.02); border-radius: 8px; border: 1px solid var(--border);">
+                    <div style="font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">🎥 Video Interviews</div>
+                    <p style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.5;">AI-powered video interviews are coming soon. Stay tuned for automatic evaluation and scoring.</p>
+                </div>
+            </div>
+
+            <h4 style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 1rem; font-weight: 600;">Resources</h4>
+            <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                <a href="#" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.75rem; border-radius: 8px; font-size: 0.85rem; color: var(--text-main); transition: background 0.15s;" onmouseover="this.style.background='rgba(255,255,255,0.04)'" onmouseout="this.style.background='transparent'"><i data-lucide="book" style="width: 16px; color: var(--text-muted);"></i> Documentation</a>
+                <a href="#" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.75rem; border-radius: 8px; font-size: 0.85rem; color: var(--text-main); transition: background 0.15s;" onmouseover="this.style.background='rgba(255,255,255,0.04)'" onmouseout="this.style.background='transparent'"><i data-lucide="mail" style="width: 16px; color: var(--text-muted);"></i> Contact Support</a>
+                <a href="#" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.75rem; border-radius: 8px; font-size: 0.85rem; color: var(--text-main); transition: background 0.15s;" onmouseover="this.style.background='rgba(255,255,255,0.04)'" onmouseout="this.style.background='transparent'"><i data-lucide="message-circle" style="width: 16px; color: var(--text-muted);"></i> Feature Request</a>
+            </div>
+        </div>
+
+        <div style="padding: 1rem 1.5rem; border-top: 1px solid var(--border); font-size: 0.7rem; color: var(--text-muted); text-align: center;">
+            Hiretalent v1.0 · Powered by Groq AI
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<script>
+lucide.createIcons();
+document.body.addEventListener('htmx:configRequest', (e) => {
+    e.detail.headers['X-CSRFToken'] = '{{ csrf_token }}';
+});
+
+// Theme toggle
+const themeToggle = document.getElementById('theme-toggle');
+const themeIcon   = document.getElementById('theme-icon');
+function setThemeIcon(t) {
+    if (!themeIcon) return;
+    themeIcon.setAttribute('data-lucide', t === 'light' ? 'moon' : 'sun');
+    lucide.createIcons();
+}
+setThemeIcon(document.documentElement.getAttribute('data-theme'));
+if (themeToggle) {
+    themeToggle.addEventListener('click', () => {
+        const cur  = document.documentElement.getAttribute('data-theme');
+        const next = cur === 'light' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('theme', next);
+        setThemeIcon(next);
+    });
+}
+</script>
+</body>
+</html>

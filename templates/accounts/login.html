@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Hiretalent{% endblock %}
+
+{% block content %}
+<div class="orb orb-1"></div>
+
+<section style="min-height: calc(100vh - 80px); display: flex; align-items: center; justify-content: center; padding: 2rem;">
+    <div class="glass" style="width: 100%; max-width: 400px; padding: 2.5rem;">
+        <div class="text-center mb-8">
+            <h1 style="font-size: 2rem; margin-bottom: 0.5rem;">Welcome back</h1>
+            <p style="color: var(--text-muted);">Sign in to your Hiretalent account</p>
+        </div>
+
+        <form method="POST">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                <div class="mb-4 p-3" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px; color: var(--error); font-size: 0.875rem;">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label class="form-label" for="{{ form.username.id_for_label }}">Work Email</label>
+                {{ form.username }}
+                {% if form.username.errors %}
+                    <div style="color: var(--error); font-size: 0.75rem; margin-top: 0.25rem;">{{ form.username.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="{{ form.password.id_for_label }}">Password</label>
+                {{ form.password }}
+                {% if form.password.errors %}
+                    <div style="color: var(--error); font-size: 0.75rem; margin-top: 0.25rem;">{{ form.password.errors }}</div>
+                {% endif %}
+            </div>
+
+            <button type="submit" class="btn btn-primary w-full mt-4">Sign In</button>
+        </form>
+
+        <div class="text-center mt-6" style="font-size: 0.875rem; color: var(--text-muted);">
+            Don't have an account? <a href="{% url 'accounts:register' %}" style="color: var(--primary);">Start free trial</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Add-on Marketplace — Hiretalent{% endblock %}
+
+{% block dashboard_content %}
+<style>
+.addon-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.25rem; margin-bottom: 2rem; }
+@media (max-width: 900px) { .addon-grid { grid-template-columns: 1fr; } }
+.addon-card {
+    background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 16px; padding: 1.5rem; position: relative; overflow: hidden;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.addon-card:hover { border-color: rgba(255,255,255,0.13); box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+.addon-card.active { border-color: rgba(16,185,129,0.3); background: rgba(16,185,129,0.03); }
+.addon-card.pending { border-color: rgba(245,158,11,0.3); background: rgba(245,158,11,0.03); }
+.feature-pill { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.625rem; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; font-size: 0.68rem; color: var(--text-muted); }
+</style>
+
+<div class="page-header" style="margin-bottom: 1.5rem;">
+    <div>
+        <h1 style="font-size: 1.6rem; margin-bottom: 0.2rem;">Add-on Marketplace</h1>
+        <p style="color: var(--text-muted); margin: 0; font-size: 0.875rem;">Purchase premium features to supercharge your hiring workflow.</p>
+    </div>
+</div>
+
+{% if messages %}
+{% for msg in messages %}
+<div style="padding: 0.875rem 1.25rem; border-radius: 10px; margin-bottom: 1rem; font-size: 0.875rem; display: flex; align-items: center; gap: 0.625rem;
+    {% if 'error' in msg.tags %}background:rgba(244,63,94,0.1);border:1px solid rgba(244,63,94,0.3);color:#FB7185;
+    {% elif 'warning' in msg.tags %}background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);color:#FCD34D;
+    {% else %}background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);color:#34D399;{% endif %}">
+    <i data-lucide="{% if 'error' in msg.tags %}alert-circle{% elif 'warning' in msg.tags %}alert-triangle{% else %}check-circle{% endif %}" style="width:16px; flex-shrink:0;"></i>
+    {{ msg }}
+</div>
+{% endfor %}
+{% endif %}
+
+<!-- Active banner -->
+{% if active_addons %}
+<div style="display: flex; align-items: center; gap: 0.75rem; padding: 1rem 1.25rem; background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2); border-radius: 12px; margin-bottom: 1.5rem; font-size: 0.875rem;">
+    <i data-lucide="check-circle" style="color: #34D399; width: 18px; flex-shrink: 0;"></i>
+    <span>You have <strong style="color: #34D399;">{{ active_addons|length }} active add-on{{ active_addons|length|pluralize }}</strong>:
+    {% for a in active_addons %}{{ a.label }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+</div>
+{% endif %}
+
+{% if not stripe_enabled %}
+<div style="display: flex; align-items: center; gap: 0.75rem; padding: 1rem 1.25rem; background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.2); border-radius: 12px; margin-bottom: 1.5rem; font-size: 0.875rem;">
+    <i data-lucide="credit-card" style="color: #FCD34D; width: 18px; flex-shrink: 0;"></i>
+    <span style="color: var(--text-muted);">Payment is not configured yet. Clicking <strong style="color: white;">Request Add-on</strong> will send a request to the platform admin for manual activation.</span>
+</div>
+{% endif %}
+
+<!-- Add-ons Grid -->
+<div class="addon-grid">
+    {% for addon in addons %}
+    <div class="addon-card {% if addon.is_active %}active{% elif addon.is_requested %}pending{% endif %}">
+
+        <!-- Status badge -->
+        {% if addon.is_active %}
+        <div style="position: absolute; top: 1.25rem; right: 1.25rem;">
+            <span style="display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.625rem; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); border-radius: 20px; font-size: 0.68rem; font-weight: 700; color: #34D399;">
+                <i data-lucide="check" style="width: 10px;"></i> Active
+            </span>
+        </div>
+        {% elif addon.is_requested %}
+        <div style="position: absolute; top: 1.25rem; right: 1.25rem;">
+            <span style="display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.625rem; background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.25); border-radius: 20px; font-size: 0.68rem; font-weight: 700; color: #FCD34D;">
+                <i data-lucide="clock" style="width: 10px;"></i> {{ addon.record.get_request_status_display }}
+            </span>
+        </div>
+        {% endif %}
+
+        <!-- Icon + title -->
+        <div style="display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1rem;">
+            <div style="width: 48px; height: 48px; border-radius: 12px; background: {{ addon.bg }}; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <i data-lucide="{{ addon.icon }}" style="color: {{ addon.color }}; width: 22px;"></i>
+            </div>
+            <div style="flex: 1; padding-right: 5rem;">
+                <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 0.25rem;">{{ addon.label }}</h3>
+                <span style="font-size: 0.78rem; font-weight: 700; color: {{ addon.color }};">{{ addon.price_display }}</span>
+            </div>
+        </div>
+
+        <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 1rem;">{{ addon.description }}</p>
+
+        <!-- Feature pills -->
+        <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.25rem;">
+            {% for feat in addon.features %}
+            <span class="feature-pill"><i data-lucide="check" style="width: 9px; color: {{ addon.color }};"></i> {{ feat }}</span>
+            {% endfor %}
+        </div>
+
+        <!-- CTA -->
+        {% if addon.is_active %}
+        <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: #34D399; font-weight: 600;">
+            <i data-lucide="shield-check" style="width: 14px;"></i> Currently Active
+            {% if addon.key == 'LINKEDIN_LEADS' %}
+            <a href="{% url 'hiring:linkedin_leads' %}" style="margin-left: auto; color: var(--primary); font-size: 0.78rem; display: flex; align-items: center; gap: 0.3rem;">Open <i data-lucide="arrow-right" style="width: 12px;"></i></a>
+            {% elif addon.key == 'BULK_EMAIL' %}
+            <a href="{% url 'hiring:email_templates' %}" style="margin-left: auto; color: var(--primary); font-size: 0.78rem; display: flex; align-items: center; gap: 0.3rem;">Templates <i data-lucide="arrow-right" style="width: 12px;"></i></a>
+            {% endif %}
+        </div>
+        {% elif addon.is_requested %}
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <span style="font-size: 0.8rem; color: #FCD34D;">Awaiting platform admin approval</span>
+            {% if is_admin %}
+            <form method="POST" action="{% url 'dashboard:request_addon' %}" style="display: inline;">
+                {% csrf_token %}
+                <input type="hidden" name="addon_key" value="{{ addon.key }}">
+                <button type="submit" class="btn btn-outline" style="font-size: 0.75rem; padding: 0.35rem 0.75rem;">Re-submit</button>
+            </form>
+            {% endif %}
+        </div>
+        {% else %}
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+            {% if is_admin %}
+                {% if stripe_enabled %}
+                <form method="POST" action="{% url 'dashboard:purchase_addon' %}" style="flex: 1;">
+                    {% csrf_token %}
+                    <input type="hidden" name="addon_key" value="{{ addon.key }}">
+                    <input type="hidden" name="addon_price" value="{{ addon.price_inr }}">
+                    <input type="hidden" name="addon_label" value="{{ addon.label }}">
+                    <button type="submit" class="btn btn-primary" style="width: 100%; font-size: 0.82rem; padding: 0.6rem 1rem;">
+                        <i data-lucide="credit-card" style="width: 14px;"></i> Purchase — {{ addon.price_display }}
+                    </button>
+                </form>
+                {% else %}
+                <form method="POST" action="{% url 'dashboard:request_addon' %}" style="flex: 1;">
+                    {% csrf_token %}
+                    <input type="hidden" name="addon_key" value="{{ addon.key }}">
+                    <button type="submit" class="btn btn-outline" style="width: 100%; font-size: 0.82rem; padding: 0.6rem 1rem;">
+                        <i data-lucide="send" style="width: 14px;"></i> Request Add-on
+                    </button>
+                </form>
+                <span style="font-size: 0.78rem; color: var(--text-muted); white-space: nowrap;">{{ addon.price_display }}</span>
+                {% endif %}
+            {% else %}
+            <div style="font-size: 0.82rem; color: var(--text-muted);">Ask your admin to purchase this add-on.</div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Enterprise CTA -->
+<div style="position: relative; overflow: hidden; padding: 2rem 2.5rem; background: linear-gradient(135deg, rgba(99,102,241,0.06), rgba(168,85,247,0.04)); border: 1px solid rgba(99,102,241,0.15); border-radius: 16px; text-align: center;">
+    <h3 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 0.4rem;">Need a Custom Solution?</h3>
+    <p style="font-size: 0.875rem; color: var(--text-muted); max-width: 480px; margin: 0 auto 1.25rem; line-height: 1.6;">Enterprise tier includes dedicated account management, custom API integrations, SLA guarantees, and white-label options.</p>
+    <a href="mailto:sales@hiretalent.io" class="btn btn-primary" style="padding: 0.7rem 2rem;">
+        <i data-lucide="mail" style="width: 16px;"></i> Contact Sales
+    </a>
+</div>
+{% endblock %}

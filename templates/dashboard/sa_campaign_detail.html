@@ -1,0 +1,228 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}{{ campaign.name }} — Campaign{% endblock %}
+
+{% block head %}
+<style>
+.detail-grid { display:grid; grid-template-columns:1fr 340px; gap:1.5rem; align-items:start; }
+@media (max-width:900px) { .detail-grid { grid-template-columns:1fr; } }
+
+.card { background:var(--bg-card); border:1px solid var(--border); border-radius:14px; padding:1.25rem; margin-bottom:1rem; }
+.card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem; padding-bottom:0.875rem; border-bottom:1px solid var(--border); }
+.card-title { font-size:0.875rem; font-weight:700; }
+
+.pill { font-size:0.62rem; padding:2px 8px; border-radius:100px; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; }
+.pill-success { background:rgba(16,185,129,0.15); color:#34D399; }
+.pill-warn { background:rgba(245,158,11,0.15); color:#FCD34D; }
+.pill-danger { background:rgba(244,63,94,0.15); color:#FB7185; }
+.pill-info { background:rgba(99,102,241,0.15); color:#818CF8; }
+.pill-muted { background:rgba(148,163,184,0.1); color:var(--text-muted); }
+
+.meta-row { display:flex; align-items:center; gap:0.75rem; padding:0.6rem 0; border-bottom:1px solid rgba(255,255,255,0.04); font-size:0.83rem; }
+.meta-row:last-child { border-bottom:none; }
+.meta-lbl { width:120px; flex-shrink:0; font-size:0.72rem; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:0.04em; }
+
+.org-row { display:flex; align-items:center; gap:0.75rem; padding:0.55rem 0; border-bottom:1px solid rgba(255,255,255,0.04); font-size:0.82rem; }
+.org-row:last-child { border-bottom:none; }
+.org-avatar { width:28px; height:28px; border-radius:7px; background:rgba(99,102,241,0.12); display:flex; align-items:center; justify-content:center; font-size:0.7rem; font-weight:700; color:#818CF8; flex-shrink:0; }
+
+.preview-box { background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.07); border-radius:10px; padding:1rem 1.1rem; font-size:0.85rem; line-height:1.6; color:var(--text-main); white-space:pre-wrap; word-break:break-word; }
+.preview-cta { display:inline-block; margin-top:1rem; background:#6366F1; color:white; padding:0.55rem 1.1rem; border-radius:8px; font-size:0.82rem; font-weight:700; text-decoration:none; }
+</style>
+{% endblock %}
+
+{% block dashboard_content %}
+
+<!-- Header -->
+<div style="margin-bottom:1.5rem;">
+    <a href="{% url 'dashboard:sa_campaigns' %}" style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.78rem;color:var(--text-muted);margin-bottom:0.5rem;">
+        <i data-lucide="arrow-left" style="width:13px;"></i> All Campaigns
+    </a>
+    <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; flex-wrap:wrap;">
+        <div>
+            <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+                <h1 style="font-size:1.5rem; letter-spacing:-0.03em; margin:0;">{{ campaign.name }}</h1>
+                <span class="pill {% if campaign.status == 'SENT' %}pill-success{% elif campaign.status == 'SENDING' %}pill-warn{% elif campaign.status == 'CANCELED' %}pill-danger{% elif campaign.status == 'SCHEDULED' %}pill-info{% else %}pill-muted{% endif %}">
+                    {{ campaign.get_status_display }}
+                </span>
+            </div>
+            <p style="color:var(--text-muted); font-size:0.83rem; margin-top:0.3rem;">
+                Created by {{ campaign.created_by.get_full_name|default:campaign.created_by.username|default:"system" }} · {{ campaign.created_at|date:"M d, Y H:i" }}
+            </p>
+        </div>
+
+        {% if campaign.status in "DRAFT,SCHEDULED" %}
+        <form method="POST" action="{% url 'dashboard:sa_campaign_send' campaign.pk %}"
+              onsubmit="return confirm('Send this campaign to {{ audience_count }} org(s) now? This cannot be undone.');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary" style="padding:0.6rem 1.25rem; font-size:0.85rem; display:flex; align-items:center; gap:0.5rem;">
+                <i data-lucide="send" style="width:14px;"></i> Send to {{ audience_count }} org{{ audience_count|pluralize }}
+            </button>
+        </form>
+        {% elif campaign.status == 'SENT' %}
+        <div style="display:flex; align-items:center; gap:0.5rem; font-size:0.82rem; color:#34D399; border:1px solid rgba(16,185,129,0.3); border-radius:8px; padding:0.5rem 0.875rem;">
+            <i data-lucide="check-circle" style="width:14px;"></i>
+            Sent {{ campaign.sent_at|date:"M d, Y H:i" }} · {{ campaign.sent_count }} delivered
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="detail-grid">
+
+    <!-- Left: Details + Preview + Audience -->
+    <div>
+
+        <!-- Campaign Details -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">Campaign Details</span>
+            </div>
+            <div class="meta-row">
+                <span class="meta-lbl">Audience</span>
+                <span>{{ campaign.get_audience_display }}
+                    {% if campaign.audience_plan_tier %}<span class="pill pill-info" style="margin-left:0.4rem;">{{ campaign.audience_plan_tier }}</span>{% endif %}
+                </span>
+            </div>
+            <div class="meta-row">
+                <span class="meta-lbl">Channel</span>
+                <span>{{ campaign.get_channel_display }}</span>
+            </div>
+            <div class="meta-row">
+                <span class="meta-lbl">Recipients</span>
+                <span><strong>{{ audience_count }}</strong> org{{ audience_count|pluralize }}</span>
+            </div>
+            {% if campaign.status == 'SENT' %}
+            <div class="meta-row">
+                <span class="meta-lbl">Delivered</span>
+                <span style="color:#34D399; font-weight:600;">{{ campaign.sent_count }}</span>
+            </div>
+            {% if campaign.failed_count %}
+            <div class="meta-row">
+                <span class="meta-lbl">Failed</span>
+                <span style="color:#FB7185; font-weight:600;">{{ campaign.failed_count }}</span>
+            </div>
+            {% endif %}
+            <div class="meta-row">
+                <span class="meta-lbl">Sent at</span>
+                <span>{{ campaign.sent_at|date:"M d, Y H:i" }}</span>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Message Preview -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">Message Preview</span>
+                <span class="pill pill-muted">{{ campaign.get_channel_display }}</span>
+            </div>
+            {% if campaign.subject %}
+            <div style="font-size:0.72rem; color:var(--text-muted); margin-bottom:0.4rem; text-transform:uppercase; letter-spacing:0.05em; font-weight:700;">Subject</div>
+            <div style="font-size:1rem; font-weight:700; margin-bottom:1rem;">{{ campaign.subject }}</div>
+            {% endif %}
+            <div class="preview-box">{{ campaign.body }}</div>
+            {% if campaign.cta_label and campaign.cta_url %}
+            <div style="margin-top:1rem;">
+                <a href="{{ campaign.cta_url }}" class="preview-cta" target="_blank" rel="noopener">{{ campaign.cta_label }}</a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Audience Preview -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">Audience Preview</span>
+                <span style="font-size:0.72rem; color:var(--text-muted);">
+                    Showing {{ audience|length }} of {{ audience_count }}
+                </span>
+            </div>
+            {% for org in audience %}
+            <div class="org-row">
+                <div class="org-avatar">{{ org.name|first|upper }}</div>
+                <div style="flex:1; min-width:0;">
+                    <div style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ org.name }}</div>
+                    {% if org.billing_email %}
+                    <div style="font-size:0.7rem; color:var(--text-muted);">{{ org.billing_email }}</div>
+                    {% endif %}
+                </div>
+                <a href="{% url 'dashboard:sa_org_detail' org.pk %}" style="color:var(--text-muted); font-size:0.72rem; text-decoration:none; flex-shrink:0;">
+                    <i data-lucide="external-link" style="width:12px;"></i>
+                </a>
+            </div>
+            {% empty %}
+            <div style="padding:1.5rem; text-align:center; color:var(--text-muted); font-size:0.85rem;">No organizations match this audience filter.</div>
+            {% endfor %}
+            {% if audience_count > audience|length %}
+            <div style="padding:0.75rem; text-align:center; font-size:0.75rem; color:var(--text-muted); border-top:1px solid var(--border); margin-top:0.25rem;">
+                + {{ audience_count|add:"-50" }} more orgs not shown
+            </div>
+            {% endif %}
+        </div>
+
+    </div>
+
+    <!-- Right: Stats card -->
+    <div>
+        <div class="card" style="position:sticky; top:1.5rem;">
+            <div class="card-header">
+                <span class="card-title">Stats</span>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:1rem; padding-top:0.25rem;">
+                <div style="display:flex; align-items:center; gap:1rem;">
+                    <div style="width:40px; height:40px; border-radius:10px; background:rgba(99,102,241,0.12); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                        <i data-lucide="users" style="width:16px; color:#818CF8;"></i>
+                    </div>
+                    <div>
+                        <div style="font-size:1.4rem; font-weight:800; font-family:'Syne',sans-serif; letter-spacing:-0.03em;">{{ audience_count }}</div>
+                        <div style="font-size:0.72rem; color:var(--text-muted);">Target audience</div>
+                    </div>
+                </div>
+
+                {% if campaign.status == 'SENT' %}
+                <div style="display:flex; align-items:center; gap:1rem;">
+                    <div style="width:40px; height:40px; border-radius:10px; background:rgba(16,185,129,0.12); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                        <i data-lucide="check-circle" style="width:16px; color:#34D399;"></i>
+                    </div>
+                    <div>
+                        <div style="font-size:1.4rem; font-weight:800; font-family:'Syne',sans-serif; letter-spacing:-0.03em; color:#34D399;">{{ campaign.sent_count }}</div>
+                        <div style="font-size:0.72rem; color:var(--text-muted);">Delivered</div>
+                    </div>
+                </div>
+                {% if campaign.failed_count %}
+                <div style="display:flex; align-items:center; gap:1rem;">
+                    <div style="width:40px; height:40px; border-radius:10px; background:rgba(244,63,94,0.1); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                        <i data-lucide="x-circle" style="width:16px; color:#FB7185;"></i>
+                    </div>
+                    <div>
+                        <div style="font-size:1.4rem; font-weight:800; font-family:'Syne',sans-serif; letter-spacing:-0.03em; color:#FB7185;">{{ campaign.failed_count }}</div>
+                        <div style="font-size:0.72rem; color:var(--text-muted);">Failed</div>
+                    </div>
+                </div>
+                {% endif %}
+                {% endif %}
+
+                <div style="padding-top:0.5rem; border-top:1px solid var(--border);">
+                    <div style="font-size:0.72rem; color:var(--text-muted); margin-bottom:0.5rem; font-weight:600; text-transform:uppercase; letter-spacing:0.05em;">Channel</div>
+                    <div style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem;">
+                        <i data-lucide="{% if campaign.channel == 'EMAIL' %}mail{% elif campaign.channel == 'IN_APP' %}bell{% else %}send{% endif %}" style="width:14px; color:var(--primary);"></i>
+                        {{ campaign.get_channel_display }}
+                    </div>
+                </div>
+
+                {% if campaign.status in "DRAFT,SCHEDULED" %}
+                <div style="padding-top:0.5rem; border-top:1px solid var(--border);">
+                    <form method="POST" action="{% url 'dashboard:sa_campaign_send' campaign.pk %}"
+                          onsubmit="return confirm('Send to {{ audience_count }} org(s) now? Cannot be undone.');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:0.65rem; font-size:0.85rem;">
+                            <i data-lucide="send" style="width:14px;"></i> Send Campaign
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

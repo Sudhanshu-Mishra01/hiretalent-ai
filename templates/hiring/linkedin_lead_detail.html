@@ -1,0 +1,143 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}{{ lead.name|default:"Lead" }} — LinkedIn Leads{% endblock %}
+
+{% block dashboard_content %}
+<div style="max-width: 860px;">
+
+<!-- Back -->
+<a href="{% url 'hiring:linkedin_leads' %}" style="display: inline-flex; align-items: center; gap: 0.4rem; color: var(--text-muted); text-decoration: none; font-size: 0.8rem; margin-bottom: 1.5rem; transition: color 0.15s;" onmouseover="this.style.color='var(--text-main)'" onmouseout="this.style.color='var(--text-muted)'">
+    <i data-lucide="arrow-left" style="width: 14px;"></i> Back to Leads
+</a>
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.25rem;">
+
+    <!-- Left: Main info -->
+    <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+
+        <!-- Profile Card -->
+        <div class="section-card">
+            <div style="padding: 1.5rem;">
+                <div style="display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1.25rem;">
+                    <div class="avatar" style="background: linear-gradient(135deg, #F97316, #FB923C); width: 56px; height: 56px; font-size: 1.4rem; flex-shrink: 0; border-radius: 14px;">
+                        {{ lead.name|first|upper|default:"?" }}
+                    </div>
+                    <div style="flex: 1;">
+                        <h1 style="font-size: 1.25rem; margin: 0 0 0.2rem;">{{ lead.name|default:"Unknown Candidate" }}</h1>
+                        <div style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.4rem;">{{ lead.title|default:"" }}{% if lead.company %} · {{ lead.company }}{% endif %}</div>
+                        {% if lead.location %}<div style="font-size: 0.8rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.3rem;"><i data-lucide="map-pin" style="width: 12px;"></i> {{ lead.location }}</div>{% endif %}
+                    </div>
+                    <span class="badge {% if lead.status == 'EXTRACTED' %}badge-green{% elif lead.status == 'PENDING' %}badge-amber{% else %}badge-rose{% endif %}">{{ lead.get_status_display }}</span>
+                </div>
+
+                <!-- Contact -->
+                {% if lead.email or lead.phone or lead.linkedin_url %}
+                <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.25rem; padding: 0.875rem; background: rgba(255,255,255,0.03); border-radius: 10px; border: 1px solid var(--border);">
+                    {% if lead.email %}<a href="mailto:{{ lead.email }}" style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; color: var(--primary); text-decoration: none;"><i data-lucide="mail" style="width: 13px;"></i> {{ lead.email }}</a>{% endif %}
+                    {% if lead.phone %}<span style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; color: var(--text-muted);"><i data-lucide="phone" style="width: 13px;"></i> {{ lead.phone }}</span>{% endif %}
+                    {% if lead.linkedin_url %}<a href="{{ lead.linkedin_url }}" target="_blank" rel="noopener noreferrer" style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; color: #F97316; text-decoration: none;"><i data-lucide="linkedin" style="width: 13px;"></i> Profile</a>{% endif %}
+                </div>
+                {% endif %}
+
+                <!-- Stats -->
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-bottom: 1.25rem;">
+                    <div style="text-align: center; padding: 0.875rem; background: rgba(249,115,22,0.06); border-radius: 10px; border: 1px solid rgba(249,115,22,0.15);">
+                        <div style="font-size: 1.4rem; font-weight: 700; color: #F97316;">{{ lead.experience_years|default:"?" }}</div>
+                        <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.2rem;">Years Exp.</div>
+                    </div>
+                    <div style="text-align: center; padding: 0.875rem; background: rgba(99,102,241,0.06); border-radius: 10px; border: 1px solid rgba(99,102,241,0.15);">
+                        <div style="font-size: 1.4rem; font-weight: 700; color: #818CF8;">{{ lead.skills|length }}</div>
+                        <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.2rem;">Skills</div>
+                    </div>
+                    <div style="text-align: center; padding: 0.875rem; background: rgba(16,185,129,0.06); border-radius: 10px; border: 1px solid rgba(16,185,129,0.15);">
+                        <div style="font-size: 1rem; font-weight: 700; color: #34D399;">{{ lead.tokens_charged }}</div>
+                        <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.2rem;">Tokens Used</div>
+                    </div>
+                </div>
+
+                <!-- AI Summary -->
+                {% if lead.ai_summary %}
+                <div>
+                    <div style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.35rem;">
+                        <i data-lucide="sparkles" style="width: 12px; color: var(--primary);"></i> AI Summary
+                    </div>
+                    <p style="font-size: 0.875rem; color: var(--text-muted); line-height: 1.6; margin: 0; padding: 0.875rem; background: rgba(99,102,241,0.06); border-radius: 10px; border: 1px solid rgba(99,102,241,0.15);">{{ lead.ai_summary }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Skills -->
+        {% if lead.skills %}
+        <div class="section-card">
+            <div class="section-card-header"><span class="section-card-title">Skills</span></div>
+            <div style="padding: 1rem 1.25rem 1.25rem; display: flex; flex-wrap: wrap; gap: 0.4rem;">
+                {% for skill in lead.skills %}
+                <span style="background: rgba(249,115,22,0.1); color: #FB923C; border: 1px solid rgba(249,115,22,0.25); border-radius: 6px; padding: 0.3rem 0.6rem; font-size: 0.8rem;">{{ skill }}</span>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <!-- Right: Actions & Metadata -->
+    <div style="display: flex; flex-direction: column; gap: 1rem;">
+
+        <!-- Actions -->
+        <div class="section-card">
+            <div class="section-card-header"><span class="section-card-title">Actions</span></div>
+            <div style="padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: 0.5rem;">
+                {% if lead.email %}
+                <a href="mailto:{{ lead.email }}" class="btn btn-primary" style="text-align: center; width: 100%; gap: 0.4rem; font-size: 0.8rem;">
+                    <i data-lucide="mail" style="width: 14px;"></i> Send Email
+                </a>
+                {% endif %}
+                {% if lead.linkedin_url %}
+                <a href="{{ lead.linkedin_url }}" target="_blank" rel="noopener noreferrer" class="btn-ghost" style="text-align: center; display: flex; align-items: center; justify-content: center; gap: 0.4rem; font-size: 0.8rem;">
+                    <i data-lucide="linkedin" style="width: 14px;"></i> View LinkedIn
+                </a>
+                {% endif %}
+                <form method="post" action="{% url 'hiring:delete_linkedin_lead' lead.pk %}" onsubmit="return confirm('Delete this lead?')">
+                    {% csrf_token %}
+                    <button type="submit" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.4rem; font-size: 0.8rem; background: rgba(244,63,94,0.08); color: #FB7185; border: 1px solid rgba(244,63,94,0.2); border-radius: 8px; padding: 0.5rem 1rem; cursor: pointer; transition: all 0.15s;" onmouseover="this.style.background='rgba(244,63,94,0.15)'" onmouseout="this.style.background='rgba(244,63,94,0.08)'">
+                        <i data-lucide="trash-2" style="width: 14px;"></i> Delete Lead
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Meta -->
+        <div class="section-card">
+            <div class="section-card-header"><span class="section-card-title">Details</span></div>
+            <div style="padding: 1rem 1.25rem;">
+                <div style="display: flex; flex-direction: column; gap: 0.625rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem;">
+                        <span style="color: var(--text-muted);">Extracted by</span>
+                        <span>{{ lead.submitted_by.get_full_name|default:lead.submitted_by.username|default:"System" }}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem;">
+                        <span style="color: var(--text-muted);">Date added</span>
+                        <span>{{ lead.created_at|date:"M d, Y" }}</span>
+                    </div>
+                    {% if lead.target_job %}
+                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem;">
+                        <span style="color: var(--text-muted);">Target job</span>
+                        <a href="{% url 'hiring:job_detail' lead.target_job.pk %}" style="color: var(--primary); text-decoration: none; max-width: 120px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ lead.target_job.title }}</a>
+                    </div>
+                    {% endif %}
+                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem;">
+                        <span style="color: var(--text-muted);">Tokens charged</span>
+                        <span style="color: #F97316; font-weight: 600;">{{ lead.tokens_charged }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+</div>
+
+<style>
+.badge-amber { background: rgba(245,158,11,0.15); color: #FCD34D; }
+</style>
+{% endblock %}

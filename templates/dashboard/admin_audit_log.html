@@ -1,0 +1,84 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Audit Log — Super Admin{% endblock %}
+
+{% block head %}
+<style>
+.audit-filter-row { display:flex; gap:0.5rem; margin-bottom:1rem; flex-wrap:wrap; align-items:center; }
+.audit-pill { display:inline-flex; align-items:center; gap:0.4rem; padding:0.45rem 0.875rem; border-radius:100px; border:1px solid var(--border); background:transparent; color:var(--text-muted); font-family:inherit; font-size:0.78rem; font-weight:600; cursor:pointer; text-decoration:none; transition:all 0.15s; }
+.audit-pill:hover { color:var(--text-main); }
+.audit-pill.active { background:rgba(99,102,241,0.12); border-color:rgba(99,102,241,0.4); color:var(--primary); }
+.audit-pill .ct { font-size:0.65rem; padding:1px 6px; border-radius:6px; background:rgba(148,163,184,0.15); color:var(--text-muted); }
+.audit-pill.active .ct { background:rgba(99,102,241,0.18); color:var(--primary); }
+
+.event-row { display:flex; gap:0.875rem; padding:0.875rem 1.25rem; border-bottom:1px solid var(--border); align-items:flex-start; }
+.event-row:last-child { border-bottom:none; }
+.event-row:hover { background:rgba(99,102,241,0.04); }
+.event-icon-wrap { width:32px; height:32px; border-radius:9px; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:1px; }
+.event-content { flex:1; min-width:0; }
+.event-title-row { display:flex; align-items:center; gap:0.5rem; margin-bottom:0.2rem; flex-wrap:wrap; }
+.event-type-pill { font-size:0.58rem; padding:1px 7px; border-radius:4px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; }
+.event-title { font-size:0.88rem; font-weight:600; color:var(--text-main); }
+.event-meta { font-size:0.72rem; color:var(--text-muted); display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; }
+.event-detail { font-size:0.78rem; color:var(--text-muted); margin-top:0.25rem; }
+.event-time { font-size:0.7rem; color:var(--text-muted); font-family:'Menlo',monospace; white-space:nowrap; flex-shrink:0; align-self:flex-start; padding-top:0.3rem; }
+</style>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header" style="margin-bottom:1.25rem;">
+    <div>
+        <h1>Audit Log</h1>
+        <p>Every staff action and token movement across the platform</p>
+    </div>
+</div>
+
+<form method="GET" class="audit-filter-row">
+    <a href="{% url 'dashboard:admin_audit_log' %}{% if org_filter %}?org={{ org_filter }}{% endif %}" class="audit-pill {% if not type_filter %}active{% endif %}">
+        <i data-lucide="list" style="width:12px;"></i> All
+    </a>
+    <a href="?type=token{% if org_filter %}&org={{ org_filter }}{% endif %}" class="audit-pill {% if type_filter == 'token' %}active{% endif %}">
+        <i data-lucide="zap" style="width:12px;"></i> Tokens <span class="ct">{{ type_counts.TOKEN }}</span>
+    </a>
+    <a href="?type=impersonation{% if org_filter %}&org={{ org_filter }}{% endif %}" class="audit-pill {% if type_filter == 'impersonation' %}active{% endif %}">
+        <i data-lucide="key-round" style="width:12px;"></i> Impersonations <span class="ct">{{ type_counts.IMPERSONATION }}</span>
+    </a>
+    <a href="?type=refund{% if org_filter %}&org={{ org_filter }}{% endif %}" class="audit-pill {% if type_filter == 'refund' %}active{% endif %}">
+        <i data-lucide="rotate-ccw" style="width:12px;"></i> Refunds <span class="ct">{{ type_counts.REFUND }}</span>
+    </a>
+    <input type="hidden" name="type" value="{{ type_filter }}">
+    <input name="org" value="{{ org_filter }}" placeholder="Search organization…"
+        style="flex:1; min-width:200px; max-width:320px; background:var(--bg-input);border:1px solid var(--border);border-radius:100px;padding:0.45rem 0.875rem;color:var(--text-main);font-family:inherit;font-size:0.78rem; margin-left:auto;">
+    {% if org_filter %}<a href="?{% if type_filter %}type={{ type_filter }}{% endif %}" class="audit-pill"><i data-lucide="x" style="width:12px;"></i> Clear</a>{% endif %}
+</form>
+
+<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:14px;overflow:hidden;">
+    {% for e in events %}
+    <div class="event-row">
+        <div class="event-icon-wrap" style="background:{{ e.color }}22;">
+            <i data-lucide="{{ e.icon }}" style="width:15px;color:{{ e.color }};"></i>
+        </div>
+        <div class="event-content">
+            <div class="event-title-row">
+                <span class="event-type-pill" style="background:{{ e.color }}22;color:{{ e.color }};">{{ e.type }}</span>
+                <span class="event-title">{{ e.title }}</span>
+            </div>
+            <div class="event-meta">
+                {% if e.org %}<a href="{% url 'dashboard:sa_org_detail' e.org.pk %}" style="color:var(--text-main);font-weight:600;">{{ e.org.name }}</a>{% endif %}
+                {% if e.actor %}<span>· by {{ e.actor.get_full_name|default:e.actor.username }}</span>{% else %}<span>· system</span>{% endif %}
+            </div>
+            {% if e.detail %}<div class="event-detail">{{ e.detail }}</div>{% endif %}
+        </div>
+        <div class="event-time">{{ e.time|date:"M d, H:i:s" }}</div>
+    </div>
+    {% empty %}
+    <div style="padding:3rem;text-align:center;color:var(--text-muted);">
+        <i data-lucide="scroll-text" style="width:32px;margin-bottom:0.5rem;"></i>
+        <p style="margin:0;font-size:0.9rem;">No events match this filter.</p>
+    </div>
+    {% endfor %}
+</div>
+
+<p style="font-size:0.7rem;color:var(--text-muted);margin-top:1rem;line-height:1.6;">
+    Showing up to 300 most recent events across {{ type_counts|length }} categories. Use the pills above to narrow down.
+</p>
+{% endblock %}

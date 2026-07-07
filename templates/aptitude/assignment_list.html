@@ -1,0 +1,36 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Assignments — Aptitude{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header" style="margin-bottom:1.5rem;">
+    <div>
+        <h1>All Assignments</h1>
+        <p>Every aptitude test sent to a candidate</p>
+    </div>
+    <a href="{% url 'aptitude:list' %}" class="btn btn-outline" style="font-size:0.85rem;padding:0.55rem 1rem;">
+        <i data-lucide="layout" style="width:13px;"></i> Tests
+    </a>
+</div>
+
+<div style="display:flex; flex-direction:column; gap:0.5rem;">
+    {% for a in assignments %}
+    <a href="{% url 'aptitude:assignment_detail' a.pk %}" style="text-decoration:none;color:inherit;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:0.875rem 1rem;display:flex;align-items:center;gap:0.875rem;">
+        <div style="width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:0.85rem;background:linear-gradient(135deg, hsl({{ a.candidate_name|length|add:'200' }},60%,45%), hsl({{ a.candidate_name|length|add:'240' }},70%,55%));">{{ a.candidate_name|first|upper }}</div>
+        <div style="flex:1;min-width:0;">
+            <div style="font-weight:600;font-size:0.875rem;">{{ a.candidate_name }}</div>
+            <div style="font-size:0.7rem;color:var(--text-muted);">{{ a.test.title }} · deadline {{ a.deadline|date:"M d, H:i" }}</div>
+        </div>
+        {% if a.score is not None %}
+        <span style="font-size:1rem;font-weight:800;color:{% if a.passed %}#34D399{% else %}#FB7185{% endif %};">{{ a.score|floatformat:0 }}%</span>
+        {% endif %}
+        <span style="font-size:0.62rem;font-weight:700;padding:3px 9px;border-radius:100px;letter-spacing:0.05em;text-transform:uppercase;
+            {% if a.status == 'COMPLETED' %}background:rgba(16,185,129,0.18);color:#34D399;
+            {% elif a.status == 'IN_PROGRESS' %}background:rgba(6,182,212,0.18);color:#22D3EE;
+            {% elif a.status == 'EXPIRED' or a.status == 'CANCELLED' %}background:rgba(148,163,184,0.18);color:var(--text-muted);
+            {% else %}background:rgba(99,102,241,0.18);color:#818CF8;{% endif %}">{{ a.get_status_display }}</span>
+    </a>
+    {% empty %}
+    <div style="background:var(--bg-card);border:1px dashed var(--border);border-radius:12px;padding:2rem;text-align:center;color:var(--text-muted);">No assignments yet.</div>
+    {% endfor %}
+</div>
+{% endblock %}

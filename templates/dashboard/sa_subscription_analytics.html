@@ -1,0 +1,167 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Subscription Analytics — Super Admin{% endblock %}
+
+{% block head %}
+<style>
+.sa-kpi-row { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:1.5rem; }
+@media (max-width:900px) { .sa-kpi-row { grid-template-columns:repeat(2,1fr); } }
+.sa-tile { background:var(--bg-card); border:1px solid var(--border); border-radius:14px; padding:1.1rem 1.25rem; }
+.sa-tile-lbl { font-size:0.65rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.07em; font-weight:700; margin-bottom:0.4rem; }
+.sa-tile-val { font-family:'Syne',sans-serif; font-size:1.8rem; font-weight:800; letter-spacing:-0.04em; line-height:1; }
+.sa-tile-sub { font-size:0.72rem; color:var(--text-muted); margin-top:0.35rem; }
+
+.section-card { background:var(--bg-card); border:1px solid var(--border); border-radius:14px; overflow:hidden; margin-bottom:1rem; }
+.section-header { display:flex; align-items:center; justify-content:space-between; padding:1rem 1.25rem; border-bottom:1px solid var(--border); }
+.section-title { font-size:0.875rem; font-weight:700; }
+
+.tier-bar-row { display:flex; align-items:center; gap:0.875rem; padding:0.7rem 1.25rem; border-bottom:1px solid rgba(255,255,255,0.04); }
+.tier-bar-row:last-child { border-bottom:none; }
+.tier-track { flex:1; height:8px; background:rgba(255,255,255,0.06); border-radius:4px; overflow:hidden; }
+.tier-fill { height:100%; border-radius:4px; }
+
+.status-row { display:flex; align-items:center; justify-content:space-between; padding:0.65rem 1.25rem; border-bottom:1px solid rgba(255,255,255,0.04); font-size:0.85rem; }
+.status-row:last-child { border-bottom:none; }
+
+table.churn-table { width:100%; border-collapse:collapse; }
+table.churn-table th { text-align:left; padding:0.6rem 1rem; font-size:0.65rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; background:rgba(255,255,255,0.02); border-bottom:1px solid var(--border); }
+table.churn-table td { padding:0.7rem 1rem; border-bottom:1px solid rgba(255,255,255,0.04); font-size:0.82rem; }
+table.churn-table tr:last-child td { border-bottom:none; }
+table.churn-table tbody tr:hover { background:rgba(255,255,255,0.02); }
+
+.pill { font-size:0.62rem; padding:2px 8px; border-radius:100px; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; }
+.pill-success { background:rgba(16,185,129,0.15); color:#34D399; }
+.pill-warn { background:rgba(245,158,11,0.15); color:#FCD34D; }
+.pill-danger { background:rgba(244,63,94,0.15); color:#FB7185; }
+.pill-info { background:rgba(99,102,241,0.15); color:#818CF8; }
+.pill-muted { background:rgba(148,163,184,0.1); color:var(--text-muted); }
+</style>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header" style="margin-bottom:1.5rem;">
+    <div>
+        <a href="{% url 'dashboard:command_center' %}" style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.78rem;color:var(--text-muted);margin-bottom:0.4rem;">
+            <i data-lucide="arrow-left" style="width:13px;"></i> Command Center
+        </a>
+        <h1>Subscription Analytics</h1>
+        <p>MRR breakdown, churn, trial conversion</p>
+    </div>
+    <a href="{% url 'dashboard:admin_subscriptions' %}" class="btn btn-outline" style="font-size:0.8rem;">
+        <i data-lucide="list" style="width:13px;"></i> All Subscriptions
+    </a>
+</div>
+
+<!-- Top KPIs -->
+<div class="sa-kpi-row">
+    <div class="sa-tile">
+        <div class="sa-tile-lbl">Monthly Recurring Revenue</div>
+        <div class="sa-tile-val" style="background:linear-gradient(135deg,#6366F1,#A855F7);-webkit-background-clip:text;background-clip:text;color:transparent;">${{ total_mrr|floatformat:0 }}</div>
+        <div class="sa-tile-sub">ARR: ${{ arr|floatformat:0 }}</div>
+    </div>
+    <div class="sa-tile">
+        <div class="sa-tile-lbl">Active Subscriptions</div>
+        <div class="sa-tile-val" style="color:#22D3EE;">{{ active_subs_count }}</div>
+        <div class="sa-tile-sub">+{{ new_this_month }} new this month</div>
+    </div>
+    <div class="sa-tile">
+        <div class="sa-tile-lbl">Churned This Month</div>
+        <div class="sa-tile-val" style="color:{% if canceled_this_month > 0 %}#FB7185{% else %}#34D399{% endif %};">{{ canceled_this_month }}</div>
+        <div class="sa-tile-sub">Net change: {% if net_change >= 0 %}+{% endif %}{{ net_change }}</div>
+    </div>
+    <div class="sa-tile">
+        <div class="sa-tile-lbl">Active Trials</div>
+        <div class="sa-tile-val" style="color:#FCD34D;">{{ active_trials }}</div>
+        <div class="sa-tile-sub">{{ converted_trials }} converted from trial</div>
+    </div>
+</div>
+
+<!-- MRR by tier + Status distribution -->
+<div style="display:grid; grid-template-columns:2fr 1fr; gap:1rem; margin-bottom:1rem;">
+    <!-- MRR Breakdown -->
+    <div class="section-card">
+        <div class="section-header">
+            <span class="section-title">MRR by Tier</span>
+            <span style="font-size:0.78rem; color:var(--text-muted);">${{ total_mrr|floatformat:0 }} total</span>
+        </div>
+        {% for row in tier_rows %}
+        <div class="tier-bar-row">
+            <div style="width:110px; font-size:0.8rem; font-weight:600; color:{{ row.color }};">{{ row.name }}</div>
+            <div class="tier-track">
+                <div class="tier-fill" style="width:{{ row.pct|floatformat:0 }}%; background:{{ row.color }};"></div>
+            </div>
+            <div style="text-align:right; flex-shrink:0; width:90px;">
+                <div style="font-size:0.85rem; font-weight:700;">${{ row.mrr|floatformat:0 }}</div>
+                <div style="font-size:0.7rem; color:var(--text-muted);">{{ row.count }} sub{{ row.count|pluralize }} · {{ row.pct|floatformat:0 }}%</div>
+            </div>
+        </div>
+        {% empty %}
+        <div style="padding:2.5rem; text-align:center; color:var(--text-muted); font-size:0.85rem;">No active subscriptions yet.</div>
+        {% endfor %}
+    </div>
+
+    <!-- Status Distribution -->
+    <div class="section-card">
+        <div class="section-header">
+            <span class="section-title">Status Distribution</span>
+        </div>
+        {% for status, count in status_counts.items %}
+        <div class="status-row">
+            <span class="pill {% if status == 'ACTIVE' %}pill-success{% elif status == 'TRIALING' %}pill-warn{% elif status == 'CANCELED' %}pill-danger{% elif status == 'PAST_DUE' %}pill-danger{% else %}pill-muted{% endif %}">{{ status }}</span>
+            <span style="font-weight:700;">{{ count }}</span>
+        </div>
+        {% empty %}
+        <div style="padding:2rem; text-align:center; color:var(--text-muted); font-size:0.8rem;">No data.</div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Recent Churns -->
+<div class="section-card">
+    <div class="section-header">
+        <span class="section-title">Recent Churns</span>
+        <span style="font-size:0.72rem; color:var(--text-muted);">Last {{ recent_churns|length }} canceled</span>
+    </div>
+    <div style="overflow-x:auto;">
+        <table class="churn-table">
+            <thead>
+                <tr>
+                    <th>Organization</th>
+                    <th>Plan</th>
+                    <th>Started</th>
+                    <th>Ended</th>
+                    <th>Duration</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in recent_churns %}
+                <tr>
+                    <td>
+                        <a href="{% url 'dashboard:sa_org_detail' s.organization.pk %}" style="font-weight:600; color:var(--text-main); text-decoration:none;">
+                            {{ s.organization.name }}
+                        </a>
+                    </td>
+                    <td>
+                        {% if s.pricing_plan %}
+                        <span class="pill pill-info">{{ s.pricing_plan.name }}</span>
+                        {% else %}
+                        <span style="color:var(--text-muted);">—</span>
+                        {% endif %}
+                    </td>
+                    <td style="color:var(--text-muted);">{{ s.start_date|date:"M d, Y"|default:"—" }}</td>
+                    <td style="color:var(--text-muted);">{{ s.end_date|date:"M d, Y"|default:"—" }}</td>
+                    <td style="color:var(--text-muted);">
+                        {% if s.start_date and s.end_date %}
+                            {{ s.end_date|timeuntil:s.start_date }}
+                        {% else %}—{% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" style="padding:2.5rem; text-align:center; color:var(--text-muted);">No churns recorded yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

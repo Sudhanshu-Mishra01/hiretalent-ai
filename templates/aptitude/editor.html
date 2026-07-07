@@ -1,0 +1,397 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}{% if test %}Edit Test{% else %}New Test{% endif %} — Aptitude{% endblock %}
+
+{% block head %}
+<style>
+.edit-layout { display: grid; grid-template-columns: 1fr 320px; gap: 1.5rem; }
+@media (max-width: 1100px) { .edit-layout { grid-template-columns: 1fr; } }
+.q-block {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 1.25rem; transition: border-color 0.15s;
+}
+.q-block.dragging { opacity: 0.5; }
+.q-block:hover { border-color: rgba(99,102,241,0.3); }
+.q-block .q-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
+.q-block .q-number { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); }
+.q-input {
+    width: 100%; background: var(--bg-input); border: 1px solid var(--border);
+    border-radius: 8px; padding: 0.65rem 0.875rem; color: var(--text-main); font-size: 0.9rem;
+    font-family: inherit; outline: none; box-sizing: border-box;
+}
+.q-input:focus { border-color: var(--primary); }
+.q-input.small { padding: 0.45rem 0.75rem; font-size: 0.82rem; }
+.opt-row { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+.opt-row .icon-btn { background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; }
+.opt-row .icon-btn:hover { color: #FB7185; }
+.opt-check { width: 16px; height: 16px; flex-shrink: 0; cursor: pointer; }
+.add-q-btn {
+    width: 100%; padding: 0.875rem; background: rgba(99,102,241,0.05); border: 2px dashed rgba(99,102,241,0.3);
+    border-radius: 12px; color: var(--primary); font-weight: 600; cursor: pointer; font-family: inherit;
+    display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: all 0.15s;
+}
+.add-q-btn:hover { background: rgba(99,102,241,0.1); border-color: var(--primary); }
+.settings-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; position: sticky; top: 1.5rem; }
+.settings-row { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1rem; }
+.settings-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+.tog-row { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 0; border-bottom: 1px dashed var(--border); }
+.tog-row:last-child { border-bottom: none; }
+.toggle { position: relative; width: 36px; height: 20px; background: var(--bg-input); border-radius: 100px; cursor: pointer; transition: background 0.2s; flex-shrink: 0; border: 1px solid var(--border); }
+.toggle.on { background: var(--primary); border-color: var(--primary); }
+.toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; background: white; border-radius: 50%; transition: transform 0.2s; }
+.toggle.on::after { transform: translateX(16px); }
+.type-pill { font-size: 0.65rem; font-weight: 700; padding: 3px 8px; border-radius: 4px; background: rgba(99,102,241,0.15); color: #818CF8; }
+.q-actions { display: flex; gap: 0.4rem; margin-left: auto; }
+.q-actions .icon-btn { width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-input); display: flex; align-items: center; justify-content: center; color: var(--text-muted); cursor: pointer; }
+.q-actions .icon-btn:hover { color: var(--primary); border-color: rgba(99,102,241,0.4); }
+.q-actions .icon-btn.danger:hover { color: #FB7185; border-color: rgba(244,63,94,0.4); }
+.save-status { font-size: 0.72rem; color: var(--text-muted); }
+.save-status.dirty { color: #FCD34D; }
+.save-status.saved { color: #34D399; }
+</style>
+{% endblock %}
+
+{% block dashboard_content %}
+<div style="margin-bottom: 1.5rem;">
+    <a href="{% url 'aptitude:list' %}" style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.8rem;color:var(--text-muted);margin-bottom:0.5rem;">
+        <i data-lucide="arrow-left" style="width:14px;"></i> All Tests
+    </a>
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap;">
+        <div>
+            <h1 style="font-size: 1.65rem; letter-spacing: -0.04em;">{% if is_create %}New Aptitude Test{% else %}Edit Test{% endif %}</h1>
+            <p style="font-size:0.82rem; color:var(--text-muted);">Build a questionnaire — multiple choice, text, or numeric. AI proctoring optional.</p>
+        </div>
+        {% if not is_create %}
+        <div style="display: flex; gap: 0.5rem; align-items:center;">
+            <span id="save-status" class="save-status">All changes saved</span>
+            <a href="{% url 'aptitude:send' test.pk %}" class="btn btn-primary" style="font-size:0.82rem;padding:0.5rem 1rem;">
+                <i data-lucide="send" style="width:13px;"></i> Send Test
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<form method="POST" id="test-form" {% if is_create %}action=""{% endif %}>
+    {% csrf_token %}
+    <div class="edit-layout">
+
+        <!-- Left: questions -->
+        <div>
+            <!-- Title + description card -->
+            <div class="q-block" style="margin-bottom: 1rem; border-top: 4px solid var(--primary); border-radius: 12px;">
+                <input type="text" name="title" class="q-input" placeholder="Test title" value="{{ test.title|default:'' }}" style="font-size: 1.25rem; font-weight: 700; border: none; background: transparent; padding: 0.4rem 0;">
+                <textarea name="description" class="q-input" rows="2" placeholder="Description (optional)" style="border: none; background: transparent; padding: 0.4rem 0; resize: none;">{{ test.description|default:'' }}</textarea>
+            </div>
+
+            <!-- Questions list -->
+            <div id="questions-list" style="display: flex; flex-direction: column; gap: 0.875rem; margin-bottom: 1rem;"></div>
+
+            <!-- Add question button -->
+            {% if not is_create %}
+            <button type="button" class="add-q-btn" onclick="addQuestion()">
+                <i data-lucide="plus-circle" style="width:18px;"></i> Add Question
+            </button>
+            {% else %}
+            <div style="background: var(--bg-input); border: 1px dashed var(--border); border-radius: 12px; padding: 2rem; text-align: center; color: var(--text-muted); font-size:0.85rem;">
+                Save the test first to start adding questions.
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Right: settings -->
+        <div>
+            <div class="settings-panel">
+                <h3 style="font-size:0.95rem; font-weight:700; margin: 0 0 1rem;">Settings</h3>
+
+                <div class="settings-row">
+                    <label class="settings-label">Duration (minutes)</label>
+                    <input type="number" name="duration_minutes" min="5" max="240" value="{{ test.duration_minutes|default:30 }}" class="q-input small">
+                </div>
+
+                <div class="settings-row">
+                    <label class="settings-label">Passing Score (%)</label>
+                    <input type="number" name="passing_score" min="1" max="100" value="{{ test.passing_score|default:60 }}" class="q-input small">
+                </div>
+
+                <div class="settings-row">
+                    <label class="settings-label">Difficulty</label>
+                    <select name="difficulty" class="q-input small">
+                        {% for v, lbl in test.DIFFICULTY_CHOICES %}
+                        <option value="{{ v }}" {% if test.difficulty == v or v == 'MEDIUM' and not test %}selected{% endif %}>{{ lbl }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+                    <div class="tog-row">
+                        <div>
+                            <div style="font-size: 0.82rem; font-weight: 600;">Shuffle Questions</div>
+                            <div style="font-size: 0.7rem; color: var(--text-muted);">Random order per candidate</div>
+                        </div>
+                        <div class="toggle {% if test.shuffle_questions %}on{% endif %}" onclick="this.classList.toggle('on'); this.previousElementSibling.previousElementSibling.value = this.classList.contains('on') ? '1' : '';">
+                            <input type="hidden" name="shuffle_questions" value="{% if test.shuffle_questions %}1{% endif %}">
+                        </div>
+                    </div>
+                    <div class="tog-row">
+                        <div>
+                            <div style="font-size: 0.82rem; font-weight: 600;">AI Proctoring</div>
+                            <div style="font-size: 0.7rem; color: var(--text-muted);">Face / tab / screen monitoring</div>
+                        </div>
+                        <div class="toggle {% if test.proctor_enabled or is_create %}on{% endif %}" onclick="this.classList.toggle('on'); this.previousElementSibling.previousElementSibling.value = this.classList.contains('on') ? '1' : '';">
+                            <input type="hidden" name="proctor_enabled" value="1">
+                        </div>
+                    </div>
+                    <div class="tog-row">
+                        <div>
+                            <div style="font-size: 0.82rem; font-weight: 600;">Show Results Immediately</div>
+                            <div style="font-size: 0.7rem; color: var(--text-muted);">Candidate sees score on completion</div>
+                        </div>
+                        <div class="toggle {% if test.show_results_immediately %}on{% endif %}" onclick="this.classList.toggle('on'); this.previousElementSibling.previousElementSibling.value = this.classList.contains('on') ? '1' : '';">
+                            <input type="hidden" name="show_results_immediately" value="{% if test.show_results_immediately %}1{% endif %}">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width:100%; margin-top: 1.25rem; padding:0.7rem; font-size:0.85rem; border-radius:10px; display:flex; align-items:center; justify-content:center; gap:0.4rem;">
+                    <i data-lucide="save" style="width:14px;"></i> {% if is_create %}Create Test{% else %}Save Settings{% endif %}
+                </button>
+
+                {% if not is_create %}
+                <form method="POST" action="{% url 'aptitude:delete' test.pk %}" onsubmit="return confirm('Delete this test and all its assignments?');" style="margin-top: 0.5rem;">
+                    {% csrf_token %}
+                    <button type="submit" style="width:100%; background:transparent; border:1px solid rgba(244,63,94,0.3); color:#FB7185; padding:0.55rem; border-radius:8px; font-size:0.78rem; cursor:pointer; font-family:inherit;">
+                        <i data-lucide="trash-2" style="width:12px;"></i> Delete Test
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</form>
+
+{% if not is_create %}
+{{ questions|json_script:"existing-questions" }}
+<script>
+const TEST_ID = {{ test.pk }};
+const SAVE_URL = "{% url 'aptitude:save_questions' test.pk %}";
+const CSRF = "{{ csrf_token }}";
+let questions = JSON.parse(document.getElementById('existing-questions').textContent || '[]');
+let dirty = false;
+let saveTimer = null;
+
+function setStatus(label, cls) {
+    const el = document.getElementById('save-status');
+    if (!el) return;
+    el.textContent = label;
+    el.className = 'save-status ' + (cls || '');
+}
+
+function markDirty() {
+    dirty = true;
+    setStatus('Saving…', 'dirty');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveAll, 700);
+}
+
+async function saveAll() {
+    try {
+        const res = await fetch(SAVE_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+            body: JSON.stringify({ questions }),
+        });
+        const data = await res.json();
+        if (data.success) {
+            dirty = false;
+            setStatus('All changes saved', 'saved');
+        } else {
+            setStatus('Error saving', 'dirty');
+        }
+    } catch {
+        setStatus('Error saving', 'dirty');
+    }
+}
+
+function nextOptionId(q) {
+    return q.options.length ? Math.max(...q.options.map(o => o.id || 0)) + 1 : 1;
+}
+
+function addQuestion() {
+    questions.push({
+        question_text: '',
+        question_type: 'SINGLE_CHOICE',
+        options: [
+            { id: 1, text: '', is_correct: false },
+            { id: 2, text: '', is_correct: false },
+        ],
+        correct_answer: '',
+        points: 1,
+        explanation: '',
+    });
+    render();
+    markDirty();
+    // Focus the new question's text input
+    setTimeout(() => {
+        const inputs = document.querySelectorAll('.q-text-input');
+        inputs[inputs.length - 1]?.focus();
+    }, 50);
+}
+
+function deleteQuestion(idx) {
+    if (!confirm('Delete this question?')) return;
+    questions.splice(idx, 1);
+    render(); markDirty();
+}
+
+function duplicateQuestion(idx) {
+    const copy = JSON.parse(JSON.stringify(questions[idx]));
+    questions.splice(idx + 1, 0, copy);
+    render(); markDirty();
+}
+
+function moveQuestion(idx, dir) {
+    const newIdx = idx + dir;
+    if (newIdx < 0 || newIdx >= questions.length) return;
+    [questions[idx], questions[newIdx]] = [questions[newIdx], questions[idx]];
+    render(); markDirty();
+}
+
+function updateQuestionField(idx, field, value) {
+    questions[idx][field] = value;
+    markDirty();
+}
+
+function changeType(idx, newType) {
+    const q = questions[idx];
+    q.question_type = newType;
+    if (newType === 'SINGLE_CHOICE' || newType === 'MULTI_CHOICE') {
+        if (!q.options || !q.options.length) {
+            q.options = [{ id: 1, text: '', is_correct: false }, { id: 2, text: '', is_correct: false }];
+        }
+        // If switching SINGLE → MULTI keep as-is. If MULTI → SINGLE, only keep first correct
+        if (newType === 'SINGLE_CHOICE') {
+            let found = false;
+            q.options.forEach(o => {
+                if (o.is_correct) { if (found) o.is_correct = false; else found = true; }
+            });
+        }
+    } else {
+        // text or number — clear options
+        q.options = [];
+    }
+    render(); markDirty();
+}
+
+function addOption(idx) {
+    const q = questions[idx];
+    q.options.push({ id: nextOptionId(q), text: '', is_correct: false });
+    render(); markDirty();
+}
+
+function removeOption(qIdx, optIdx) {
+    questions[qIdx].options.splice(optIdx, 1);
+    render(); markDirty();
+}
+
+function updateOption(qIdx, optIdx, field, value) {
+    questions[qIdx].options[optIdx][field] = value;
+    markDirty();
+}
+
+function setCorrect(qIdx, optIdx, isMulti) {
+    const q = questions[qIdx];
+    if (!isMulti) {
+        q.options.forEach((o, i) => o.is_correct = (i === optIdx));
+    } else {
+        q.options[optIdx].is_correct = !q.options[optIdx].is_correct;
+    }
+    render(); markDirty();
+}
+
+function esc(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function render() {
+    const list = document.getElementById('questions-list');
+    if (!questions.length) {
+        list.innerHTML = '<div style="padding:1.5rem;text-align:center;color:var(--text-muted);background:var(--bg-card);border:1px dashed var(--border);border-radius:12px;font-size:0.85rem;">No questions yet — click "Add Question" below to get started.</div>';
+        lucide.createIcons();
+        return;
+    }
+
+    list.innerHTML = questions.map((q, idx) => {
+        const isChoice = q.question_type === 'SINGLE_CHOICE' || q.question_type === 'MULTI_CHOICE';
+        const isMulti = q.question_type === 'MULTI_CHOICE';
+
+        let optionsHtml = '';
+        if (isChoice) {
+            optionsHtml = q.options.map((o, oi) => `
+                <div class="opt-row">
+                    <input type="${isMulti ? 'checkbox' : 'radio'}" class="opt-check"
+                        ${o.is_correct ? 'checked' : ''}
+                        onclick="setCorrect(${idx}, ${oi}, ${isMulti})">
+                    <input class="q-input small" placeholder="Option ${oi + 1}"
+                        value="${esc(o.text)}"
+                        oninput="updateOption(${idx}, ${oi}, 'text', this.value)">
+                    <button type="button" class="icon-btn" title="Remove option" onclick="removeOption(${idx}, ${oi})">
+                        <i data-lucide="x" style="width:14px;"></i>
+                    </button>
+                </div>
+            `).join('');
+            optionsHtml += `
+                <button type="button" onclick="addOption(${idx})" style="background:transparent;border:none;color:var(--primary);font-size:0.78rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:0.3rem;padding:0.3rem 0;font-family:inherit;">
+                    <i data-lucide="plus" style="width:12px;"></i> Add option
+                </button>
+                <div style="font-size:0.7rem;color:var(--text-muted);margin-top:0.5rem;">${isMulti ? 'Tick all correct answers' : 'Tick the correct answer'}</div>
+            `;
+        } else if (q.question_type === 'SHORT_TEXT') {
+            optionsHtml = `
+                <input type="text" class="q-input small" placeholder="Expected answer (case-insensitive)"
+                    value="${esc(q.correct_answer)}"
+                    oninput="updateQuestionField(${idx}, 'correct_answer', this.value)">`;
+        } else if (q.question_type === 'NUMBER') {
+            optionsHtml = `
+                <input type="number" class="q-input small" placeholder="Expected number"
+                    value="${esc(q.correct_answer)}"
+                    oninput="updateQuestionField(${idx}, 'correct_answer', this.value)">`;
+        }
+
+        return `
+            <div class="q-block">
+                <div class="q-header">
+                    <span class="q-number">Q${idx + 1}</span>
+                    <select class="q-input small" style="max-width:170px;" onchange="changeType(${idx}, this.value)">
+                        <option value="SINGLE_CHOICE" ${q.question_type === 'SINGLE_CHOICE' ? 'selected' : ''}>Single Choice</option>
+                        <option value="MULTI_CHOICE" ${q.question_type === 'MULTI_CHOICE' ? 'selected' : ''}>Multiple Choice</option>
+                        <option value="SHORT_TEXT" ${q.question_type === 'SHORT_TEXT' ? 'selected' : ''}>Short Answer</option>
+                        <option value="NUMBER" ${q.question_type === 'NUMBER' ? 'selected' : ''}>Number</option>
+                    </select>
+                    <input type="number" min="1" class="q-input small" style="max-width:90px;" placeholder="pts"
+                        value="${q.points || 1}"
+                        oninput="updateQuestionField(${idx}, 'points', parseInt(this.value)||1)">
+                    <div class="q-actions">
+                        <button type="button" class="icon-btn" title="Move up" onclick="moveQuestion(${idx}, -1)"><i data-lucide="chevron-up" style="width:12px;"></i></button>
+                        <button type="button" class="icon-btn" title="Move down" onclick="moveQuestion(${idx}, 1)"><i data-lucide="chevron-down" style="width:12px;"></i></button>
+                        <button type="button" class="icon-btn" title="Duplicate" onclick="duplicateQuestion(${idx})"><i data-lucide="copy" style="width:12px;"></i></button>
+                        <button type="button" class="icon-btn danger" title="Delete" onclick="deleteQuestion(${idx})"><i data-lucide="trash-2" style="width:12px;"></i></button>
+                    </div>
+                </div>
+                <textarea class="q-input q-text-input" rows="2" placeholder="Question text" style="margin-bottom:0.75rem;"
+                    oninput="updateQuestionField(${idx}, 'question_text', this.value)">${esc(q.question_text)}</textarea>
+                ${optionsHtml}
+            </div>
+        `;
+    }).join('');
+
+    lucide.createIcons();
+}
+
+window.addEventListener('beforeunload', (e) => {
+    if (dirty) { e.preventDefault(); e.returnValue = 'Unsaved changes — leave anyway?'; }
+});
+
+render();
+</script>
+{% endif %}
+{% endblock %}

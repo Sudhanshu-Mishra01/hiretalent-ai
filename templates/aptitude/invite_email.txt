@@ -1,0 +1,17 @@
+Hi {{ candidate_name }},
+
+{{ org_name }} would like you to complete an aptitude test as part of your application.
+
+Test:     {{ test.title }}
+Duration: {{ duration_minutes }} minutes
+Deadline: {{ deadline|date:"l, M d, Y at H:i" }}
+
+Start here: {{ invite_url }}
+
+Important:
+- You must finish before the deadline — after that the link expires
+- Once you start, the {{ duration_minutes }}-minute timer runs continuously
+{% if test.proctor_enabled %}- Your camera will be on for AI proctoring — find a quiet, well-lit spot
+{% endif %}- Use Chrome or Edge for the best experience
+
+— Hiretalent (on behalf of {{ org_name }})

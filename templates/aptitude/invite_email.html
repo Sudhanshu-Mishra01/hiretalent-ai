@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Aptitude Test Invitation</title></head>
+<body style="margin:0;padding:0;background:#f4f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1a1a1a;line-height:1.6;">
+<table cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#f4f5f7;padding:40px 20px;"><tr><td align="center">
+<table cellpadding="0" cellspacing="0" border="0" width="560" style="background:#ffffff;border-radius:14px;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,0.06);">
+    <tr><td style="background:linear-gradient(135deg, #6366F1, #818CF8);padding:28px 32px;color:white;">
+        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:20px;">Hiretalent</div>
+        <div style="font-size:13px;opacity:0.85;margin-top:4px;">Aptitude Test Invitation</div>
+    </td></tr>
+    <tr><td style="padding:32px;">
+        <p style="margin:0 0 16px;font-size:16px;">Hi {{ candidate_name }},</p>
+        <p style="margin:0 0 20px;font-size:15px;color:#475569;">
+            {{ org_name }} would like you to complete an aptitude test as part of your application.
+        </p>
+
+        <table cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:24px;">
+            <tr>
+                <td style="padding:16px 20px;border-right:1px solid #e2e8f0;" width="33%">
+                    <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;margin-bottom:4px;">Test</div>
+                    <div style="font-size:14px;font-weight:700;">{{ test.title }}</div>
+                </td>
+                <td style="padding:16px 20px;border-right:1px solid #e2e8f0;" width="33%">
+                    <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;margin-bottom:4px;">Duration</div>
+                    <div style="font-size:14px;font-weight:700;">{{ duration_minutes }} min</div>
+                </td>
+                <td style="padding:16px 20px;" width="33%">
+                    <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;margin-bottom:4px;">Deadline</div>
+                    <div style="font-size:14px;font-weight:700;">{{ deadline|date:"M d, H:i" }}</div>
+                </td>
+            </tr>
+        </table>
+
+        <table cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-bottom:24px;"><tr><td align="center">
+            <a href="{{ invite_url }}" style="display:inline-block;background:#6366F1;color:white;padding:14px 32px;border-radius:10px;text-decoration:none;font-weight:700;font-size:15px;box-shadow:0 6px 18px rgba(99,102,241,0.3);">Start Test</a>
+        </td></tr></table>
+
+        <p style="margin:0 0 8px;font-size:13px;color:#64748b;">Or paste this link in your browser:</p>
+        <p style="margin:0 0 24px;font-size:12px;color:#475569;word-break:break-all;padding:10px 12px;background:#f1f5f9;border-radius:6px;font-family:monospace;">{{ invite_url }}</p>
+
+        <div style="border-top:1px solid #e2e8f0;padding-top:20px;">
+            <div style="font-size:14px;font-weight:700;margin-bottom:10px;">Important</div>
+            <ul style="margin:0;padding-left:20px;font-size:13px;color:#475569;line-height:1.8;">
+                <li>You must finish before <strong>{{ deadline|date:"l, M d at H:i" }}</strong> — after that the link expires</li>
+                <li>Once you start, the {{ duration_minutes }}-minute timer runs continuously</li>
+                {% if test.proctor_enabled %}<li>Camera will be on for AI proctoring — find a quiet, well-lit spot</li>{% endif %}
+                <li>Use Chrome or Edge for the best experience</li>
+            </ul>
+        </div>
+    </td></tr>
+    <tr><td style="background:#f8fafc;padding:18px 32px;border-top:1px solid #e2e8f0;font-size:11px;color:#94a3b8;text-align:center;">
+        Sent by Hiretalent on behalf of {{ org_name }}
+    </td></tr>
+</table>
+</td></tr></table>
+</body>
+</html>

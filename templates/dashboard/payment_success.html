@@ -1,0 +1,19 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Payment Successful — Hiretalent{% endblock %}
+
+{% block dashboard_content %}
+<div style="max-width: 480px; margin: 5rem auto; text-align: center; padding: 2rem;">
+    <div style="width: 80px; height: 80px; background: linear-gradient(135deg, rgba(16,185,129,0.15), rgba(6,182,212,0.08)); border: 1px solid rgba(16,185,129,0.3); border-radius: 20px; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem;">
+        <i data-lucide="check-circle" style="width: 36px; color: #34D399;"></i>
+    </div>
+    <h1 style="font-size: 1.5rem; margin-bottom: 0.625rem; color: #34D399;">Payment Successful</h1>
+    <p style="color: var(--text-muted); line-height: 1.6; margin-bottom: 0.5rem;">Your tokens have been added to your account.</p>
+    {% if org %}<p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 2rem;">Current balance: <strong style="color: var(--text-main);">{{ org.token_balance }} tokens</strong></p>{% endif %}
+    <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+        <a href="{% url 'dashboard:token_management' %}" class="btn btn-primary" style="gap: 0.4rem;">
+            <i data-lucide="zap" style="width: 15px;"></i> View Token History
+        </a>
+        <a href="{% url 'dashboard:home' %}" class="btn-ghost">Back to Dashboard</a>
+    </div>
+</div>
+{% endblock %}

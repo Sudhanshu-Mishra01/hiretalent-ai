@@ -1,0 +1,139 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Campaigns — Super Admin{% endblock %}
+
+{% block head %}
+<style>
+.campaign-card { background:var(--bg-card); border:1px solid var(--border); border-radius:14px; padding:1.1rem 1.25rem; display:flex; align-items:flex-start; gap:1rem; transition:border-color 0.15s, transform 0.15s; }
+.campaign-card:hover { border-color:rgba(99,102,241,0.35); transform:translateY(-1px); }
+.campaign-icon { width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.status-pill { font-size:0.62rem; padding:2px 8px; border-radius:100px; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; }
+
+.form-section { background:var(--bg-card); border:1px solid var(--border); border-radius:14px; padding:1.25rem; position:sticky; top:1.5rem; }
+.form-label { display:block; font-size:0.65rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.06em; font-weight:700; margin-bottom:0.4rem; }
+.form-field { width:100%; background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:8px; padding:0.55rem 0.75rem; color:var(--text-main); font-family:inherit; font-size:0.85rem; outline:none; box-sizing:border-box; transition:border-color 0.15s; }
+.form-field:focus { border-color:var(--primary); }
+</style>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header" style="margin-bottom:1.5rem;">
+    <div>
+        <a href="{% url 'dashboard:command_center' %}" style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.78rem;color:var(--text-muted);margin-bottom:0.4rem;">
+            <i data-lucide="arrow-left" style="width:13px;"></i> Command Center
+        </a>
+        <h1>Marketing Campaigns</h1>
+        <p>Targeted email and in-app messages to org admins</p>
+    </div>
+</div>
+
+<div style="display:grid; grid-template-columns:1fr 380px; gap:1.5rem; align-items:start;">
+
+    <!-- Campaign List -->
+    <div style="display:flex; flex-direction:column; gap:0.75rem;">
+        {% for c in campaigns %}
+        <a href="{% url 'dashboard:sa_campaign_detail' c.pk %}" style="text-decoration:none; color:inherit;">
+            <div class="campaign-card">
+                <div class="campaign-icon" style="background:{% if c.status == 'SENT' %}rgba(16,185,129,0.12){% elif c.status == 'SENDING' %}rgba(245,158,11,0.12){% elif c.status == 'CANCELED' %}rgba(244,63,94,0.1){% else %}rgba(99,102,241,0.1){% endif %};">
+                    <i data-lucide="{% if c.channel == 'EMAIL' %}mail{% elif c.channel == 'IN_APP' %}bell{% else %}send{% endif %}" style="width:16px; color:{% if c.status == 'SENT' %}#34D399{% elif c.status == 'SENDING' %}#FCD34D{% elif c.status == 'CANCELED' %}#FB7185{% else %}#818CF8{% endif %};"></i>
+                </div>
+                <div style="flex:1; min-width:0;">
+                    <div style="display:flex; align-items:center; gap:0.6rem; margin-bottom:0.25rem; flex-wrap:wrap;">
+                        <span style="font-size:0.9rem; font-weight:700;">{{ c.name }}</span>
+                        <span class="status-pill {% if c.status == 'SENT' %}" style="background:rgba(16,185,129,0.15);color:#34D399;"{% elif c.status == 'SENDING' %}" style="background:rgba(245,158,11,0.15);color:#FCD34D;"{% elif c.status == 'CANCELED' %}" style="background:rgba(244,63,94,0.12);color:#FB7185;"{% elif c.status == 'SCHEDULED' %}" style="background:rgba(6,182,212,0.12);color:#22D3EE;"{% else %}" style="background:rgba(148,163,184,0.12);color:var(--text-muted);"{% endif %}>{{ c.get_status_display }}</span>
+                    </div>
+                    {% if c.subject %}
+                    <div style="font-size:0.8rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:0.3rem;">{{ c.subject }}</div>
+                    {% endif %}
+                    <div style="display:flex; gap:1.25rem; font-size:0.72rem; color:var(--text-muted); flex-wrap:wrap;">
+                        <span><i data-lucide="users" style="width:11px; display:inline; vertical-align:middle;"></i> {{ c.get_audience_display }}</span>
+                        <span><i data-lucide="send" style="width:11px; display:inline; vertical-align:middle;"></i> {{ c.get_channel_display }}</span>
+                        {% if c.status == 'SENT' %}
+                        <span style="color:#34D399;"><i data-lucide="check-circle" style="width:11px; display:inline; vertical-align:middle;"></i> {{ c.sent_count }} sent{% if c.failed_count %} · {{ c.failed_count }} failed{% endif %}</span>
+                        {% else %}
+                        <span>~{{ c.recipient_count }} recipient{{ c.recipient_count|pluralize }}</span>
+                        {% endif %}
+                        <span>{{ c.created_at|date:"M d, Y" }}</span>
+                    </div>
+                </div>
+                <i data-lucide="chevron-right" style="width:16px; color:var(--text-muted); flex-shrink:0; margin-top:2px;"></i>
+            </div>
+        </a>
+        {% empty %}
+        <div style="background:var(--bg-card); border:1px dashed var(--border); border-radius:14px; padding:3rem; text-align:center;">
+            <i data-lucide="send" style="width:36px; color:var(--text-muted); margin-bottom:0.75rem;"></i>
+            <p style="color:var(--text-muted); font-size:0.9rem; margin:0;">No campaigns yet. Create your first one →</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Create Campaign Form -->
+    <div class="form-section">
+        <h3 style="font-size:0.95rem; font-weight:700; margin-bottom:1.25rem; display:flex; align-items:center; gap:0.5rem;">
+            <i data-lucide="plus-circle" style="width:15px; color:var(--primary);"></i> New Campaign
+        </h3>
+        <form method="POST" style="display:flex; flex-direction:column; gap:0.875rem;">
+            {% csrf_token %}
+
+            <div>
+                <label class="form-label">Campaign Name</label>
+                <input name="name" required placeholder="e.g. May Token Promo" class="form-field">
+            </div>
+
+            <div>
+                <label class="form-label">Audience</label>
+                <select name="audience" class="form-field">
+                    {% for key, label in audience_choices %}
+                    <option value="{{ key }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="form-label">Plan Tier <span style="font-weight:400; text-transform:none; letter-spacing:0;">(if audience = On a specific plan)</span></label>
+                <select name="audience_plan_tier" class="form-field">
+                    <option value="">— any —</option>
+                    <option value="STARTER">Starter</option>
+                    <option value="PROFESSIONAL">Professional</option>
+                    <option value="BUSINESS">Business</option>
+                    <option value="ENTERPRISE">Enterprise</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="form-label">Channel</label>
+                <select name="channel" class="form-field">
+                    {% for key, label in channel_choices %}
+                    <option value="{{ key }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="form-label">Subject / Headline</label>
+                <input name="subject" required placeholder="e.g. 🎉 Double tokens this week!" class="form-field">
+            </div>
+
+            <div>
+                <label class="form-label">Body</label>
+                <textarea name="body" rows="4" placeholder="Write your message here…" class="form-field" style="resize:vertical;"></textarea>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.625rem;">
+                <div>
+                    <label class="form-label">CTA Label</label>
+                    <input name="cta_label" placeholder="Upgrade Now" class="form-field">
+                </div>
+                <div>
+                    <label class="form-label">CTA URL</label>
+                    <input name="cta_url" type="url" placeholder="https://…" class="form-field">
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; margin-top:0.25rem; padding:0.65rem; font-size:0.85rem;">
+                <i data-lucide="plus" style="width:14px;"></i> Create Campaign
+            </button>
+        </form>
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Send Test — {{ test.title }}{% endblock %}
+
+{% block dashboard_content %}
+<div style="margin-bottom: 1.5rem;">
+    <a href="{% url 'aptitude:test_detail' test.pk %}" style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.8rem;color:var(--text-muted);margin-bottom:0.5rem;">
+        <i data-lucide="arrow-left" style="width:14px;"></i> Back to test
+    </a>
+    <h1 style="font-size:1.65rem; letter-spacing:-0.04em;">Send: {{ test.title }}</h1>
+    <p style="font-size:0.82rem; color:var(--text-muted);">{{ test.question_count }} questions · {{ test.duration_minutes }} minutes · {{ test.get_difficulty_display }}</p>
+</div>
+
+<form method="POST" style="max-width: 720px;">
+    {% csrf_token %}
+
+    <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:14px; padding:1.5rem; margin-bottom:1.25rem;">
+        <label style="display:block; font-size:0.7rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.06em; font-weight:600; margin-bottom:0.4rem;">Candidates</label>
+        <textarea name="candidates" rows="6" required
+            placeholder="One candidate per line. Formats supported:&#10;Jane Smith <jane@example.com>&#10;John Doe, john@example.com&#10;just-email@example.com"
+            style="width:100%; background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:0.875rem 1rem; color:var(--text-main); font-family:'Menlo','Monaco',monospace; font-size:0.85rem; line-height:1.7; resize:vertical; outline:none; box-sizing:border-box;">{{ preset_candidates }}</textarea>
+        <p style="font-size:0.72rem; color:var(--text-muted); margin-top:0.5rem;">Each candidate gets their own unique invite link. The link works until the deadline.</p>
+    </div>
+
+    <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:14px; padding:1.5rem; margin-bottom:1.25rem;">
+        <label style="display:block; font-size:0.7rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.06em; font-weight:600; margin-bottom:0.4rem;">Submission Deadline</label>
+        <input type="datetime-local" name="deadline" value="{{ default_deadline }}" required
+            style="background:var(--bg-input); border:1px solid var(--border); border-radius:10px; padding:0.65rem 0.875rem; color:var(--text-main); font-family:inherit; font-size:0.9rem; outline:none;">
+        <p style="font-size:0.72rem; color:var(--text-muted); margin-top:0.5rem;">Candidates must <strong>start and finish</strong> their {{ test.duration_minutes }}-minute test before this deadline. After it passes, links become invalid.</p>
+    </div>
+
+    <div style="display:flex; gap:0.5rem;">
+        <a href="{% url 'aptitude:test_detail' test.pk %}" class="btn btn-outline" style="padding:0.7rem 1.25rem;">Cancel</a>
+        <button type="submit" class="btn btn-primary" style="padding:0.7rem 1.5rem; display:flex; align-items:center; gap:0.4rem;">
+            <i data-lucide="send" style="width:14px;"></i> Send Invites
+        </button>
+    </div>
+</form>
+{% endblock %}

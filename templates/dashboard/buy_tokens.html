@@ -1,0 +1,111 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Buy Tokens — Hiretalent{% endblock %}
+
+{% block dashboard_content %}
+<div style="max-width: 860px; margin: 0 auto;">
+
+<div class="page-header" style="margin-bottom: 2rem;">
+    <div>
+        <h1 style="font-size: 1.6rem; margin-bottom: 0.2rem;">Buy Token Packs</h1>
+        <p style="color: var(--text-muted); margin: 0; font-size: 0.875rem;">Current balance: <strong style="color: var(--text-main);">{{ org.token_balance }} tokens</strong></p>
+    </div>
+    <a href="{% url 'dashboard:token_management' %}" class="btn-ghost" style="font-size: 0.8rem; gap: 0.4rem; display: inline-flex; align-items: center; padding: 0.5rem 1rem;">
+        <i data-lucide="history" style="width: 14px;"></i> View History
+    </a>
+</div>
+
+{% if not stripe_enabled %}
+<div style="background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.25); border-radius: 12px; padding: 1rem 1.25rem; display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem;">
+    <i data-lucide="alert-triangle" style="width: 18px; color: #FCD34D; flex-shrink: 0;"></i>
+    <div>
+        <div style="font-size: 0.875rem; font-weight: 600; margin-bottom: 0.15rem;">Payments not yet configured</div>
+        <div style="font-size: 0.8rem; color: var(--text-muted);">Stripe has not been set up yet. Contact your platform administrator to enable online purchases.</div>
+    </div>
+</div>
+{% endif %}
+
+{% if plans %}
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.25rem; margin-bottom: 2rem;">
+    {% for plan in plans %}
+    <div style="background: var(--bg-card); border: 1px solid {% if plan.tokens_included >= 5000 %}rgba(99,102,241,0.35){% else %}var(--border){% endif %}; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; transition: border-color 0.2s, transform 0.2s; position: relative;"
+         onmouseover="this.style.borderColor='rgba(99,102,241,0.4)'; this.style.transform='translateY(-2px)'"
+         onmouseout="this.style.borderColor='{% if plan.tokens_included >= 5000 %}rgba(99,102,241,0.35){% else %}var(--border){% endif %}'; this.style.transform='translateY(0)'">
+        {% if plan.tokens_included >= 5000 %}
+        <div style="background: linear-gradient(90deg, #6366F1, #06B6D4); padding: 0.35rem; text-align: center; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.08em; color: white; text-transform: uppercase;">Most Popular</div>
+        {% endif %}
+        <div style="padding: 1.5rem; flex: 1;">
+            <div style="font-size: 1.05rem; font-weight: 700; margin-bottom: 0.4rem;">{{ plan.name }}</div>
+            <div style="font-size: 2.4rem; font-weight: 800; background: linear-gradient(135deg, #818CF8, #22D3EE); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1; margin-bottom: 0.15rem;">
+                {{ plan.tokens_included }}
+            </div>
+            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 1.25rem;">AI tokens</div>
+            {% if plan.description %}<p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 0;">{{ plan.description }}</p>{% endif %}
+        </div>
+        <div style="padding: 1rem 1.5rem; border-top: 1px solid var(--border); background: rgba(255,255,255,0.02);">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;">
+                <div style="font-size: 1.4rem; font-weight: 800; color: var(--text-main);">
+                    {% if plan.is_free %}<span style="color: #34D399;">Free</span>
+                    {% else %}₹{{ plan.price|floatformat:0 }}
+                    {% endif %}
+                </div>
+                {% if stripe_enabled and not plan.is_free %}
+                <form method="post" action="{% url 'dashboard:create_checkout' plan.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary" style="font-size: 0.8rem; padding: 0.5rem 1rem; gap: 0.3rem;">
+                        <i data-lucide="credit-card" style="width: 13px;"></i> Buy Now
+                    </button>
+                </form>
+                {% elif plan.is_free %}
+                <span class="badge badge-green" style="padding: 0.4rem 0.8rem; font-size: 0.72rem;">Included</span>
+                {% else %}
+                <span class="badge badge-muted" style="padding: 0.4rem 0.8rem; font-size: 0.72rem;">Coming soon</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<!-- Default hardcoded plans (shown when no DB plans exist) -->
+<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; margin-bottom: 2rem;">
+    {% for plan_name, tokens, price, color in default_plans %}
+    <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; text-align: center; transition: border-color 0.2s, transform 0.2s;"
+         onmouseover="this.style.borderColor='rgba(99,102,241,0.3)'; this.style.transform='translateY(-2px)'"
+         onmouseout="this.style.borderColor='var(--border)'; this.style.transform='translateY(0)'">
+        <div style="font-size: 1rem; font-weight: 700; margin-bottom: 0.5rem;">{{ plan_name }}</div>
+        <div style="font-size: 2.2rem; font-weight: 800; color: {{ color }}; margin-bottom: 0.15rem;">{{ tokens }}</div>
+        <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 1.25rem;">tokens</div>
+        <div style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1rem;">₹{{ price }}</div>
+        <span class="badge badge-muted">Configure in Admin</span>
+    </div>
+    {% empty %}
+    <div style="grid-column: 1/-1; padding: 3rem; text-align: center; color: var(--text-muted); font-size: 0.875rem;">No token plans configured. Visit Admin → Platform Config to set up plans.</div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- Usage Guide -->
+<div class="section-card">
+    <div class="section-card-header"><span class="section-card-title">What tokens get you</span></div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));">
+        <div style="display: flex; align-items: center; gap: 0.75rem; padding: 0.875rem 1.25rem; border-right: 1px solid rgba(255,255,255,0.04);">
+            <div style="width: 32px; height: 32px; background: rgba(99,102,241,0.1); border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;"><i data-lucide="file-text" style="width: 14px; color: #818CF8;"></i></div>
+            <div><div style="font-size: 0.8rem; font-weight: 600;">JD Generation</div><div style="font-size: 0.72rem; color: var(--text-muted);">5 tokens each</div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.75rem; padding: 0.875rem 1.25rem; border-right: 1px solid rgba(255,255,255,0.04);">
+            <div style="width: 32px; height: 32px; background: rgba(6,182,212,0.1); border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;"><i data-lucide="scan-face" style="width: 14px; color: #22D3EE;"></i></div>
+            <div><div style="font-size: 0.8rem; font-weight: 600;">Resume Screen</div><div style="font-size: 0.72rem; color: var(--text-muted);">2 tokens each</div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.75rem; padding: 0.875rem 1.25rem; border-right: 1px solid rgba(255,255,255,0.04);">
+            <div style="width: 32px; height: 32px; background: rgba(245,158,11,0.1); border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;"><i data-lucide="video" style="width: 14px; color: #FCD34D;"></i></div>
+            <div><div style="font-size: 0.8rem; font-weight: 600;">AI Interview</div><div style="font-size: 0.72rem; color: var(--text-muted);">20 tokens each</div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.75rem; padding: 0.875rem 1.25rem;">
+            <div style="width: 32px; height: 32px; background: rgba(249,115,22,0.1); border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;"><i data-lucide="linkedin" style="width: 14px; color: #F97316;"></i></div>
+            <div><div style="font-size: 0.8rem; font-weight: 600;">LinkedIn Lead</div><div style="font-size: 0.72rem; color: var(--text-muted);">3 tokens each</div></div>
+        </div>
+    </div>
+</div>
+
+</div>
+{% endblock %}

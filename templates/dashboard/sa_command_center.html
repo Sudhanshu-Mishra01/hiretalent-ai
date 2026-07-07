@@ -1,0 +1,240 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Command Center — Super Admin{% endblock %}
+
+{% block head %}
+<style>
+.cc-hero { display:grid; grid-template-columns: 2fr 1fr 1fr; gap:1rem; margin-bottom:1.5rem; }
+@media (max-width:900px) { .cc-hero { grid-template-columns:1fr; } }
+.cc-tile { background:var(--bg-card); border:1px solid var(--border); border-radius:14px; padding:1.25rem 1.5rem; transition:border-color 0.15s, transform 0.15s; }
+.cc-tile a { color:inherit; text-decoration:none; }
+.cc-tile:hover { border-color:rgba(99,102,241,0.4); transform:translateY(-1px); }
+.cc-tile-lbl { font-size:0.65rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.08em; font-weight:700; margin-bottom:0.5rem; }
+.cc-tile-val { font-family:'Syne',sans-serif; font-size:2rem; font-weight:800; letter-spacing:-0.04em; line-height:1; }
+.cc-tile-sub { font-size:0.75rem; color:var(--text-muted); margin-top:0.5rem; }
+.cc-delta-up { color:#34D399; }
+.cc-delta-down { color:#FB7185; }
+
+.cc-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; }
+@media (max-width:900px) { .cc-grid { grid-template-columns:1fr; } }
+
+.queue-card { background:var(--bg-card); border:1px solid var(--border); border-radius:14px; overflow:hidden; }
+.queue-header { display:flex; align-items:center; justify-content:space-between; padding:0.875rem 1.25rem; border-bottom:1px solid var(--border); }
+.queue-title { font-size:0.85rem; font-weight:700; display:flex; align-items:center; gap:0.5rem; }
+.queue-body { max-height:480px; overflow-y:auto; }
+.queue-empty { padding:2rem; text-align:center; color:var(--text-muted); font-size:0.85rem; }
+.queue-item { display:flex; align-items:center; gap:0.75rem; padding:0.75rem 1.25rem; border-bottom:1px solid var(--border); text-decoration:none; color:inherit; transition:background 0.12s; }
+.queue-item:hover { background:rgba(99,102,241,0.05); }
+.queue-item:last-child { border-bottom:none; }
+.queue-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.queue-meta { font-size:0.7rem; color:var(--text-muted); }
+
+.activity-row { display:flex; gap:0.75rem; padding:0.6rem 1.25rem; border-bottom:1px dashed var(--border); align-items:flex-start; }
+.activity-row:last-child { border-bottom:none; }
+.activity-icon-wrap { width:28px; height:28px; border-radius:8px; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:2px; }
+.activity-content { flex:1; min-width:0; font-size:0.78rem; }
+.activity-org { font-weight:600; color:var(--text-main); }
+.activity-org:hover { color:var(--primary); }
+.activity-label { color:var(--text-muted); }
+.activity-time { font-size:0.7rem; color:var(--text-muted); white-space:nowrap; font-family:'Menlo',monospace; }
+
+.qa-bar { background:linear-gradient(135deg, rgba(99,102,241,0.08), rgba(168,85,247,0.04)); border:1px solid rgba(99,102,241,0.25); border-radius:14px; padding:1.25rem; margin-top:1.5rem; }
+.qa-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:0.75rem; }
+@media (max-width:900px) { .qa-grid { grid-template-columns:1fr; } }
+.qa-card { background:var(--bg-card); border:1px solid var(--border); border-radius:10px; padding:0.875rem; display:flex; gap:0.6rem; text-decoration:none; color:inherit; transition:border-color 0.15s; }
+.qa-card:hover { border-color:rgba(99,102,241,0.4); }
+.qa-icon { width:32px; height:32px; border-radius:8px; background:rgba(99,102,241,0.12); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+</style>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header" style="margin-bottom:1.5rem;">
+    <div>
+        <h1>Command Center</h1>
+        <p>Your morning briefing — {% now "l, F j" %}</p>
+    </div>
+    {% if kpis.action_count > 0 %}
+    <span style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.4rem 0.875rem;border-radius:100px;background:rgba(244,63,94,0.15);border:1px solid rgba(244,63,94,0.35);color:#FB7185;font-size:0.78rem;font-weight:700;">
+        <i data-lucide="bell" style="width:13px;"></i> {{ kpis.action_count }} action{{ kpis.action_count|pluralize }} needed
+    </span>
+    {% endif %}
+</div>
+
+<!-- Hero KPIs -->
+<div class="cc-hero">
+    <a href="{% url 'dashboard:admin_subscriptions' %}" class="cc-tile" style="grid-column:1/2;">
+        <div class="cc-tile-lbl"><i data-lucide="trending-up" style="width:11px;display:inline;vertical-align:middle;"></i> Monthly Recurring Revenue</div>
+        <div class="cc-tile-val" style="background:linear-gradient(135deg,#6366F1,#A855F7); -webkit-background-clip:text; background-clip:text; color:transparent;">${{ kpis.mrr|floatformat:0 }}</div>
+        <div class="cc-tile-sub">{{ kpis.active_subscriptions }} active subscription{{ kpis.active_subscriptions|pluralize }} · ${{ kpis.all_time_revenue|floatformat:0 }} all-time</div>
+    </a>
+    <a href="{% url 'dashboard:admin_payments' %}" class="cc-tile">
+        <div class="cc-tile-lbl"><i data-lucide="credit-card" style="width:11px;display:inline;vertical-align:middle;"></i> Today</div>
+        <div class="cc-tile-val" style="color:#34D399;">${{ kpis.today_revenue|floatformat:0 }}</div>
+        <div class="cc-tile-sub">
+            {% if kpis.revenue_delta > 0 %}<span class="cc-delta-up">↑ ${{ kpis.revenue_delta|floatformat:0 }}</span>
+            {% elif kpis.revenue_delta < 0 %}<span class="cc-delta-down">↓ ${{ kpis.revenue_delta|floatformat:0 }}</span>
+            {% else %}vs yesterday{% endif %}
+            · ${{ kpis.week_revenue|floatformat:0 }} this week
+        </div>
+    </a>
+    <a href="{% url 'dashboard:all_orgs' %}" class="cc-tile">
+        <div class="cc-tile-lbl"><i data-lucide="building-2" style="width:11px;display:inline;vertical-align:middle;"></i> Organizations</div>
+        <div class="cc-tile-val" style="color:#22D3EE;">{{ kpis.active_orgs }}<span style="font-size:1rem;color:var(--text-muted);font-weight:500;"> / {{ kpis.total_orgs }}</span></div>
+        <div class="cc-tile-sub">{% if kpis.orgs_today %}+{{ kpis.orgs_today }} today · {% endif %}+{{ kpis.orgs_week }} this week</div>
+    </a>
+</div>
+
+<!-- Action Queue + Live Activity -->
+<div class="cc-grid">
+
+    <!-- Action Queue -->
+    <div class="queue-card">
+        <div class="queue-header">
+            <div class="queue-title"><i data-lucide="zap" style="width:14px;color:#FCD34D;"></i> Action Queue</div>
+            <span style="font-size:0.7rem;color:var(--text-muted);">{{ kpis.action_count }} item{{ kpis.action_count|pluralize }}</span>
+        </div>
+        <div class="queue-body">
+
+            {% for p in failed_payments %}
+            <a href="{% url 'dashboard:admin_payments' %}?status=FAILED#pmt-{{ p.pk }}" class="queue-item">
+                <span class="queue-dot" style="background:#FB7185;"></span>
+                <div style="flex:1;min-width:0;">
+                    <div style="font-size:0.82rem;font-weight:600;">Failed payment · ${{ p.amount }} {{ p.get_kind_display }}</div>
+                    <div class="queue-meta">{{ p.organization.name }} · {{ p.created_at|timesince }} ago</div>
+                </div>
+                <i data-lucide="chevron-right" style="width:14px;color:var(--text-muted);"></i>
+            </a>
+            {% endfor %}
+
+            {% for a in pending_addons %}
+            <a href="{% url 'dashboard:sa_org_detail' a.organization.pk %}" class="queue-item">
+                <span class="queue-dot" style="background:#FCD34D;"></span>
+                <div style="flex:1;min-width:0;">
+                    <div style="font-size:0.82rem;font-weight:600;">Add-on request: {{ a.get_addon_type_display }}</div>
+                    <div class="queue-meta">{{ a.organization.name }}</div>
+                </div>
+                <i data-lucide="chevron-right" style="width:14px;color:var(--text-muted);"></i>
+            </a>
+            {% endfor %}
+
+            {% for t in ending_trials %}
+            <a href="{% url 'dashboard:sa_org_detail' t.organization.pk %}" class="queue-item">
+                <span class="queue-dot" style="background:#818CF8;"></span>
+                <div style="flex:1;min-width:0;">
+                    <div style="font-size:0.82rem;font-weight:600;">Trial ending: {{ t.pricing_plan.name }}</div>
+                    <div class="queue-meta">{{ t.organization.name }} · ends {{ t.trial_ends_at|date:"M d" }}</div>
+                </div>
+                <i data-lucide="chevron-right" style="width:14px;color:var(--text-muted);"></i>
+            </a>
+            {% endfor %}
+
+            {% for o in low_token_orgs %}
+            <a href="{% url 'dashboard:sa_org_detail' o.pk %}" class="queue-item">
+                <span class="queue-dot" style="background:#94A3B8;"></span>
+                <div style="flex:1;min-width:0;">
+                    <div style="font-size:0.82rem;font-weight:600;">Low tokens: {{ o.token_balance }} left</div>
+                    <div class="queue-meta">{{ o.name }} · churn risk</div>
+                </div>
+                <i data-lucide="chevron-right" style="width:14px;color:var(--text-muted);"></i>
+            </a>
+            {% endfor %}
+
+            {% if kpis.action_count == 0 %}
+            <div class="queue-empty">
+                <i data-lucide="check-circle-2" style="width:32px;color:#34D399;margin-bottom:0.5rem;"></i>
+                <p style="margin:0;">All clear. No urgent actions.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Live Activity -->
+    <div class="queue-card">
+        <div class="queue-header">
+            <div class="queue-title"><i data-lucide="activity" style="width:14px;color:#22D3EE;"></i> Live Activity</div>
+            <span style="font-size:0.7rem;color:var(--text-muted);">last {{ activity|length }} events</span>
+        </div>
+        <div class="queue-body">
+            {% for ev in activity %}
+            <div class="activity-row">
+                <div class="activity-icon-wrap" style="background:{{ ev.color }}22;">
+                    <i data-lucide="{{ ev.icon }}" style="width:14px;color:{{ ev.color }};"></i>
+                </div>
+                <div class="activity-content">
+                    <a href="{% url 'dashboard:sa_org_detail' ev.org_id %}" class="activity-org">{{ ev.org.name }}</a>
+                    <div class="activity-label">{{ ev.label }}</div>
+                </div>
+                <div class="activity-time">{{ ev.time|date:"H:i" }}</div>
+            </div>
+            {% empty %}
+            <div class="queue-empty">No activity yet.</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="qa-bar">
+    <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:1rem;">
+        <i data-lucide="zap" style="width:14px; color:var(--primary);"></i>
+        <strong style="font-size:0.85rem; letter-spacing:0.02em;">Quick Actions</strong>
+    </div>
+    <div class="qa-grid">
+        <a href="{% url 'dashboard:sa_user_search' %}" class="qa-card">
+            <div class="qa-icon"><i data-lucide="user-search" style="width:14px; color:var(--primary);"></i></div>
+            <div>
+                <div style="font-weight:700; font-size:0.85rem;">Find a user</div>
+                <div style="font-size:0.72rem; color:var(--text-muted);">Search across all orgs, impersonate</div>
+            </div>
+        </a>
+        <a href="{% url 'dashboard:sa_system_health' %}" class="qa-card">
+            <div class="qa-icon"><i data-lucide="heart-pulse" style="width:14px; color:var(--primary);"></i></div>
+            <div>
+                <div style="font-weight:700; font-size:0.85rem;">System health</div>
+                <div style="font-size:0.72rem; color:var(--text-muted);">Stripe, Groq, Email, DB status</div>
+            </div>
+        </a>
+        <a href="{% url 'dashboard:sa_cost_analysis' %}" class="qa-card">
+            <div class="qa-icon"><i data-lucide="line-chart" style="width:14px; color:var(--primary);"></i></div>
+            <div>
+                <div style="font-weight:700; font-size:0.85rem;">Cost analysis</div>
+                <div style="font-size:0.72rem; color:var(--text-muted);">Revenue vs AI spend per org</div>
+            </div>
+        </a>
+        <a href="{% url 'dashboard:admin_pricing' %}" class="qa-card">
+            <div class="qa-icon"><i data-lucide="tag" style="width:14px; color:var(--primary);"></i></div>
+            <div>
+                <div style="font-weight:700; font-size:0.85rem;">Pricing &amp; plans</div>
+                <div style="font-size:0.72rem; color:var(--text-muted);">Edit tiers and Stripe IDs</div>
+            </div>
+        </a>
+        <a href="{% url 'dashboard:sa_announcements' %}" class="qa-card">
+            <div class="qa-icon"><i data-lucide="megaphone" style="width:14px; color:var(--primary);"></i></div>
+            <div>
+                <div style="font-weight:700; font-size:0.85rem;">Announcements</div>
+                <div style="font-size:0.72rem; color:var(--text-muted);">Broadcast banner to all orgs</div>
+            </div>
+        </a>
+        <a href="{% url 'dashboard:platform_config' %}" class="qa-card">
+            <div class="qa-icon"><i data-lucide="settings" style="width:14px; color:var(--primary);"></i></div>
+            <div>
+                <div style="font-weight:700; font-size:0.85rem;">Configuration</div>
+                <div style="font-size:0.72rem; color:var(--text-muted);">API keys, token economy, branding</div>
+            </div>
+        </a>
+        <a href="{% url 'dashboard:sa_campaigns' %}" class="qa-card">
+            <div class="qa-icon"><i data-lucide="mail" style="width:14px; color:var(--primary);"></i></div>
+            <div>
+                <div style="font-weight:700; font-size:0.85rem;">Campaigns</div>
+                <div style="font-size:0.72rem; color:var(--text-muted);">Email &amp; in-app org broadcasts</div>
+            </div>
+        </a>
+        <a href="{% url 'dashboard:sa_subscription_analytics' %}" class="qa-card">
+            <div class="qa-icon"><i data-lucide="trending-up" style="width:14px; color:var(--primary);"></i></div>
+            <div>
+                <div style="font-weight:700; font-size:0.85rem;">Sub Analytics</div>
+                <div style="font-size:0.72rem; color:var(--text-muted);">MRR, churn, trial conversion</div>
+            </div>
+        </a>
+    </div>
+</div>
+{% endblock %}

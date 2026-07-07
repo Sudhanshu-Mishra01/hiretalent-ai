@@ -1,0 +1,58 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Edit Member — {{ request.user.organization.name }}{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header mb-6">
+    <div>
+        <a href="{% url 'accounts:team' %}" style="color: var(--primary); display: inline-block; margin-bottom: 0.5rem; font-size: 0.875rem;">&larr; Back to Team</a>
+        <h1>Edit Team Member</h1>
+        <p>Update role or deactivate {{ member.get_full_name|default:member.email }}</p>
+    </div>
+</div>
+
+<div class="grid grid-cols-2 gap-8">
+    <div class="section-card">
+        <div class="section-card-header">
+            <span class="section-card-title">Member Details</span>
+        </div>
+        <div class="section-card-body" style="padding: 1.5rem;">
+            <div style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 1rem;">
+                <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(99,102,241,0.1); display: flex; align-items: center; justify-content: center; font-weight: bold; color: var(--primary); font-size: 1.125rem;">
+                    {{ member.first_name|first|upper }}{{ member.last_name|first|upper }}
+                </div>
+                <div>
+                    <div style="font-weight: 600; font-size: 1.125rem;">{{ member.get_full_name|default:member.username }}</div>
+                    <div style="color: var(--text-muted); font-size: 0.875rem;">{{ member.email }}</div>
+                </div>
+            </div>
+
+            <form method="POST" style="display: flex; flex-direction: column; gap: 1.25rem;">
+                {% csrf_token %}
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label style="display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.4rem; text-transform: uppercase;">First Name</label>
+                        {{ form.first_name }}
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.4rem; text-transform: uppercase;">Last Name</label>
+                        {{ form.last_name }}
+                    </div>
+                </div>
+                <div>
+                    <label style="display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.4rem; text-transform: uppercase;">Role</label>
+                    {{ form.role }}
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.75rem; padding: 1rem; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 8px;">
+                    {{ form.is_active }}
+                    <label for="{{ form.is_active.id_for_label }}" style="font-size: 0.875rem; font-weight: 500; cursor: pointer;">Account is Active</label>
+                </div>
+                
+                <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">Save Changes</button>
+                    <a href="{% url 'accounts:team' %}" class="btn btn-outline" style="flex: 1; text-align: center;">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

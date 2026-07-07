@@ -1,0 +1,259 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load hiring_tags %}
+
+{% block title %}Leads — Hiretalent{% endblock %}
+
+{% block head %}
+<style>
+.leads-hero {
+    background: linear-gradient(135deg, rgba(99,102,241,0.08) 0%, rgba(6,182,212,0.06) 100%);
+    border: 1px solid rgba(99,102,241,0.2);
+    border-radius: 16px;
+    padding: 2.5rem;
+    margin-bottom: 1.5rem;
+    position: relative;
+    overflow: hidden;
+}
+.leads-hero::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(99,102,241,0.12), transparent 70%);
+    pointer-events: none;
+}
+.leads-hero::after {
+    content: '';
+    position: absolute;
+    bottom: -30px; left: 30%;
+    width: 160px; height: 160px;
+    background: radial-gradient(circle, rgba(6,182,212,0.08), transparent 70%);
+    pointer-events: none;
+}
+.feature-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+@media (max-width: 900px) {
+    .feature-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 580px) {
+    .feature-grid { grid-template-columns: 1fr; }
+}
+.feature-card {
+    background: rgba(255,255,255,0.025);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+}
+.feature-card:hover {
+    border-color: rgba(99,102,241,0.3);
+    background: rgba(99,102,241,0.04);
+}
+.feature-card.live {
+    border-color: rgba(16,185,129,0.3);
+    background: rgba(16,185,129,0.04);
+}
+.feature-card.live:hover {
+    border-color: rgba(16,185,129,0.5);
+    background: rgba(16,185,129,0.07);
+}
+.feature-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 0.875rem;
+    flex-shrink: 0;
+}
+.status-pill {
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    font-size: 0.62rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 2px 8px; border-radius: 20px;
+}
+.pill-soon   { background: rgba(99,102,241,0.12); color: #818CF8; border: 1px solid rgba(99,102,241,0.25); }
+.pill-live   { background: rgba(16,185,129,0.12); color: #34D399; border: 1px solid rgba(16,185,129,0.25); }
+.pill-admin  { background: rgba(245,158,11,0.12); color: #FCD34D; border: 1px solid rgba(245,158,11,0.25); }
+.role-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    display: flex; align-items: flex-start; gap: 1rem;
+}
+.role-dot {
+    width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-top: 4px;
+}
+</style>
+{% endblock %}
+
+{% block dashboard_content %}
+
+<!-- Page Header -->
+<div class="page-header" style="margin-bottom: 1.5rem;">
+    <div>
+        <h1>Leads</h1>
+        <p>Prospect management, outreach tracking &amp; team collaboration</p>
+    </div>
+</div>
+
+<!-- Hero Banner -->
+<div class="leads-hero">
+    <div style="display: flex; align-items: flex-start; gap: 1.25rem; position: relative; z-index: 1;">
+        <div style="width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(135deg, #6366F1, #06B6D4); display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 8px 20px rgba(99,102,241,0.3);">
+            <i data-lucide="users-round" style="color: white; width: 24px; height: 24px;"></i>
+        </div>
+        <div style="flex: 1;">
+            <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.5rem;">
+                <h2 style="font-size: 1.25rem; font-weight: 700; margin: 0;">Leads Hub</h2>
+                <span class="status-pill pill-soon" style="animation: pulse 2s infinite;">
+                    <i data-lucide="sparkles" style="width: 9px; height: 9px;"></i> Coming Soon
+                </span>
+            </div>
+            <p style="color: var(--text-muted); font-size: 0.875rem; line-height: 1.6; max-width: 640px; margin: 0 0 1.25rem;">
+                A central workspace to capture prospects from LinkedIn, job boards, and referrals — then enrich, score, and route them to the right team member. Each HR sees their own pipeline; admins get full visibility and can share leads across the team.
+            </p>
+            {% if request.user.organization %}
+                {% with request.user.organization|org_has_addon:'LINKEDIN_LEADS' as has_li %}
+                {% if has_li %}
+                <a href="{% url 'hiring:linkedin_leads' %}" class="btn btn-primary" style="font-size: 0.875rem; padding: 0.6rem 1.25rem;">
+                    <i data-lucide="linkedin" style="width: 15px; height: 15px;"></i> Open LinkedIn Leads
+                </a>
+                {% else %}
+                <a href="{% url 'dashboard:addon_marketplace' %}" class="btn btn-primary" style="font-size: 0.875rem; padding: 0.6rem 1.25rem; background: rgba(99,102,241,0.15); color: var(--primary); border: 1px solid rgba(99,102,241,0.3);">
+                    <i data-lucide="puzzle" style="width: 15px; height: 15px;"></i> Unlock LinkedIn Leads Add-on
+                </a>
+                {% endif %}
+                {% endwith %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Feature Cards -->
+<div class="feature-grid">
+
+    <!-- LinkedIn Leads — potentially live -->
+    {% if request.user.organization %}
+    {% with request.user.organization|org_has_addon:'LINKEDIN_LEADS' as has_li %}
+    <div class="feature-card {% if has_li %}live{% endif %}">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.875rem;">
+            <div class="feature-icon" style="background: rgba(10,102,194,0.12);">
+                <i data-lucide="linkedin" style="color: #0A66C2; width: 20px; height: 20px;"></i>
+            </div>
+            {% if has_li %}
+            <span class="status-pill pill-live"><i data-lucide="check-circle" style="width: 9px; height: 9px;"></i> Active</span>
+            {% else %}
+            <span class="status-pill pill-soon">Add-on</span>
+            {% endif %}
+        </div>
+        <div style="font-weight: 700; font-size: 0.9rem; margin-bottom: 0.35rem;">LinkedIn Leads</div>
+        <p style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 1rem;">Paste LinkedIn profiles, auto-extract candidate details with AI, and build a rich prospect database in seconds.</p>
+        {% if has_li %}
+        <a href="{% url 'hiring:linkedin_leads' %}" style="font-size: 0.78rem; font-weight: 600; color: #34D399; display: inline-flex; align-items: center; gap: 0.3rem;">
+            Open <i data-lucide="arrow-right" style="width: 12px; height: 12px;"></i>
+        </a>
+        {% else %}
+        <a href="{% url 'dashboard:addon_marketplace' %}" style="font-size: 0.78rem; font-weight: 600; color: var(--primary); display: inline-flex; align-items: center; gap: 0.3rem;">
+            Unlock <i data-lucide="arrow-right" style="width: 12px; height: 12px;"></i>
+        </a>
+        {% endif %}
+    </div>
+    {% endwith %}
+    {% endif %}
+
+    <!-- Naukri / Job Board Leads -->
+    <div class="feature-card">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.875rem;">
+            <div class="feature-icon" style="background: rgba(245,158,11,0.12);">
+                <i data-lucide="layout-grid" style="color: #F59E0B; width: 20px; height: 20px;"></i>
+            </div>
+            <span class="status-pill pill-soon">Soon</span>
+        </div>
+        <div style="font-weight: 700; font-size: 0.9rem; margin-bottom: 0.35rem;">Job Board Import</div>
+        <p style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.5;">Import applicant lists from Naukri, Indeed, and other platforms directly into your leads pipeline without manual entry.</p>
+    </div>
+
+    <!-- Referrals -->
+    <div class="feature-card">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.875rem;">
+            <div class="feature-icon" style="background: rgba(168,85,247,0.12);">
+                <i data-lucide="share-2" style="color: #A855F7; width: 20px; height: 20px;"></i>
+            </div>
+            <span class="status-pill pill-soon">Soon</span>
+        </div>
+        <div style="font-weight: 700; font-size: 0.9rem; margin-bottom: 0.35rem;">Referral Leads</div>
+        <p style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.5;">Capture employee referrals with a simple link. Track referrer, stage, and outcome in one place automatically.</p>
+    </div>
+
+    <!-- Lead Sharing -->
+    <div class="feature-card" style="border-color: rgba(245,158,11,0.2);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.875rem;">
+            <div class="feature-icon" style="background: rgba(245,158,11,0.1);">
+                <i data-lucide="send" style="color: #F59E0B; width: 20px; height: 20px;"></i>
+            </div>
+            <span class="status-pill pill-admin">
+                <i data-lucide="shield-check" style="width: 9px; height: 9px;"></i> Admin
+            </span>
+        </div>
+        <div style="font-weight: 700; font-size: 0.9rem; margin-bottom: 0.35rem;">Lead Sharing</div>
+        <p style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.5;">Admins can assign or share any lead with a specific HR team member. Tracks ownership and handoff history cleanly.</p>
+    </div>
+
+    <!-- Bulk Outreach -->
+    <div class="feature-card">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.875rem;">
+            <div class="feature-icon" style="background: rgba(6,182,212,0.12);">
+                <i data-lucide="mail-check" style="color: #22D3EE; width: 20px; height: 20px;"></i>
+            </div>
+            <span class="status-pill pill-soon">Soon</span>
+        </div>
+        <div style="font-weight: 700; font-size: 0.9rem; margin-bottom: 0.35rem;">Bulk Outreach</div>
+        <p style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.5;">Send personalised outreach emails to shortlisted leads using AI-crafted templates. Track opens, replies, and follow-ups.</p>
+    </div>
+
+    <!-- Pipeline View -->
+    <div class="feature-card">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.875rem;">
+            <div class="feature-icon" style="background: rgba(99,102,241,0.12);">
+                <i data-lucide="kanban" style="color: #818CF8; width: 20px; height: 20px;"></i>
+            </div>
+            <span class="status-pill pill-soon">Soon</span>
+        </div>
+        <div style="font-weight: 700; font-size: 0.9rem; margin-bottom: 0.35rem;">Lead Pipeline</div>
+        <p style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.5;">Drag-and-drop kanban view across stages: New → Contacted → Interested → Applied → Hired. Full status history.</p>
+    </div>
+
+</div>
+
+<!-- Role Access Info -->
+<div class="section-card">
+    <div class="section-card-header">
+        <span class="section-card-title">How Access Works</span>
+        <span class="badge badge-muted" style="font-size: 0.65rem;">Role-based visibility</span>
+    </div>
+    <div style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem;">
+
+        <div class="role-card">
+            <div class="role-dot" style="background: #818CF8; margin-top: 6px;"></div>
+            <div>
+                <div style="font-size: 0.875rem; font-weight: 700; margin-bottom: 0.25rem; color: var(--text-main);">HR Members — My Leads</div>
+                <p style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; margin: 0;">Each HR user sees only the leads they created or that have been shared with them by an admin. Their own pipeline stays clean and private from other HRs.</p>
+            </div>
+        </div>
+
+        <div class="role-card" style="border-color: rgba(245,158,11,0.2);">
+            <div class="role-dot" style="background: #FCD34D; margin-top: 6px;"></div>
+            <div>
+                <div style="font-size: 0.875rem; font-weight: 700; margin-bottom: 0.25rem; color: var(--text-main);">Org Admins — Full View + Sharing</div>
+                <p style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; margin: 0;">Admins see all leads across the team. They can reassign or share any lead to a specific HR member and track lead ownership history end-to-end.</p>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

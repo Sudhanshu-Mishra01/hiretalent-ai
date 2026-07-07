@@ -1,0 +1,170 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Email Templates — Hiretalent{% endblock %}
+
+{% block dashboard_content %}
+<style>
+.tmpl-card { background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:12px; padding:1.25rem; margin-bottom:0.75rem; transition:border-color 0.2s; }
+.tmpl-card:hover { border-color:rgba(255,255,255,0.12); }
+.type-badge { display:inline-flex; align-items:center; padding:0.2rem 0.6rem; border-radius:99px; font-size:0.68rem; font-weight:700; }
+.type-SHORTLIST  { background:rgba(6,182,212,0.1);   color:#22D3EE; border:1px solid rgba(6,182,212,0.25);  }
+.type-INTERVIEW  { background:rgba(168,85,247,0.1);  color:#A78BFA; border:1px solid rgba(168,85,247,0.25); }
+.type-REJECTION  { background:rgba(244,63,94,0.1);   color:#FB7185; border:1px solid rgba(244,63,94,0.25); }
+.type-OFFER      { background:rgba(16,185,129,0.12); color:#34D399; border:1px solid rgba(16,185,129,0.3);  }
+.type-CUSTOM     { background:rgba(99,102,241,0.1);  color:#818CF8; border:1px solid rgba(99,102,241,0.25); }
+.tmpl-modal-inner { background:var(--bg-card); border:1px solid var(--border); border-radius:18px; padding:2rem; width:100%; max-width:520px; position:relative; box-shadow:0 30px 60px rgba(0,0,0,0.6); max-height:88dvh; overflow-y:auto; }
+.tmpl-form-grid { display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; }
+@media (max-width:600px) {
+  .tmpl-form-grid { grid-template-columns:1fr; }
+  .tmpl-modal-inner { padding:1.25rem; max-width:calc(100vw - 2rem); }
+  .tmpl-card { padding:1rem; }
+  .page-header { flex-direction:column; align-items:flex-start; gap:0.75rem; }
+}
+</style>
+
+<div class="page-header" style="margin-bottom:1.5rem;">
+    <div>
+        <h1 style="font-size:1.6rem; margin-bottom:0.2rem;">Email Templates</h1>
+        <p style="color:var(--text-muted); margin:0; font-size:0.875rem;">Manage reusable templates for bulk candidate emails.</p>
+    </div>
+    <button onclick="document.getElementById('create-modal').style.display='flex'" class="btn btn-primary" style="font-size:0.875rem;">
+        <i data-lucide="plus" style="width:15px;"></i> New Template
+    </button>
+</div>
+
+{% if messages %}
+{% for msg in messages %}
+<div style="padding:0.875rem 1.25rem; border-radius:10px; margin-bottom:1rem; font-size:0.875rem;
+    {% if 'error' in msg.tags %}background:rgba(244,63,94,0.1);border:1px solid rgba(244,63,94,0.3);color:#FB7185;
+    {% else %}background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);color:#34D399;{% endif %}">
+    {{ msg }}
+</div>
+{% endfor %}
+{% endif %}
+
+<!-- Placeholder hints -->
+<div style="padding:0.75rem 1rem; background:rgba(99,102,241,0.06); border:1px solid rgba(99,102,241,0.2); border-radius:8px; margin-bottom:1.25rem; font-size:0.8rem; color:var(--text-muted);">
+    <i data-lucide="info" style="width:14px; vertical-align:middle; color:var(--primary);"></i>
+    Use <code style="background:rgba(255,255,255,0.08);padding:0 4px;border-radius:3px;">{candidate_name}</code>,
+    <code style="background:rgba(255,255,255,0.08);padding:0 4px;border-radius:3px;">{job_title}</code>,
+    <code style="background:rgba(255,255,255,0.08);padding:0 4px;border-radius:3px;">{company_name}</code> as personalisation variables.
+</div>
+
+{% if templates %}
+{% for tmpl in templates %}
+<div class="tmpl-card" x-data="{ editing: false }">
+    <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; flex-wrap:wrap;">
+        <div style="flex:1; min-width:0;">
+            <div style="display:flex; align-items:center; gap:0.625rem; margin-bottom:0.5rem; flex-wrap:wrap;">
+                <span class="type-badge type-{{ tmpl.template_type }}">{{ tmpl.get_template_type_display }}</span>
+                <h3 style="font-size:0.95rem; font-weight:700; margin:0;">{{ tmpl.name }}</h3>
+                {% if tmpl.is_default %}<span style="font-size:0.65rem; color:var(--text-muted); background:rgba(255,255,255,0.05); border:1px solid var(--border); padding:1px 6px; border-radius:4px;">DEFAULT</span>{% endif %}
+            </div>
+            <div style="font-size:0.8rem; color:var(--primary); font-weight:500; margin-bottom:0.375rem;">{{ tmpl.subject }}</div>
+            <div style="font-size:0.8rem; color:var(--text-muted); white-space:pre-line; overflow:hidden; max-height:3.5em; text-overflow:ellipsis;" x-show="!editing">{{ tmpl.body|truncatechars:180 }}</div>
+        </div>
+        <div style="display:flex; gap:0.4rem; flex-shrink:0;">
+            <button @click="editing=!editing" class="act-btn" style="font-size:0.74rem;">
+                <i data-lucide="edit-2" style="width:12px;"></i> Edit
+            </button>
+            <form method="POST" onsubmit="return confirm('Delete this template?')">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="pk" value="{{ tmpl.pk }}">
+                <button type="submit" class="act-btn" style="font-size:0.74rem; color:#FB7185; border-color:rgba(244,63,94,0.25);">
+                    <i data-lucide="trash-2" style="width:12px;"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Inline edit form -->
+    <div x-show="editing" style="margin-top:1rem; display:none;"
+         x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100">
+        <form method="POST" style="display:flex; flex-direction:column; gap:0.75rem;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update">
+            <input type="hidden" name="pk" value="{{ tmpl.pk }}">
+            <div class="tmpl-form-grid">
+                <div>
+                    <label style="display:block; font-size:0.75rem; color:var(--text-muted); margin-bottom:0.3rem;">Template Name</label>
+                    <input type="text" name="name" value="{{ tmpl.name }}" class="form-input" required>
+                </div>
+                <div>
+                    <label style="display:block; font-size:0.75rem; color:var(--text-muted); margin-bottom:0.3rem;">Type</label>
+                    <select name="template_type" class="form-input">
+                        {% for val, lbl in type_choices %}
+                        <option value="{{ val }}" {% if tmpl.template_type == val %}selected{% endif %}>{{ lbl }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label style="display:block; font-size:0.75rem; color:var(--text-muted); margin-bottom:0.3rem;">Subject</label>
+                <input type="text" name="subject" value="{{ tmpl.subject }}" class="form-input" required>
+            </div>
+            <div>
+                <label style="display:block; font-size:0.75rem; color:var(--text-muted); margin-bottom:0.3rem;">Body</label>
+                <textarea name="body" class="form-input" rows="6" required style="resize:vertical; font-family:inherit;">{{ tmpl.body }}</textarea>
+            </div>
+            <div style="display:flex; gap:0.5rem;">
+                <button type="submit" class="btn btn-primary" style="font-size:0.82rem; padding:0.5rem 1.25rem;">Save Changes</button>
+                <button type="button" @click="editing=false" class="btn btn-outline" style="font-size:0.82rem; padding:0.5rem 0.875rem;">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endfor %}
+{% else %}
+<div style="text-align:center; padding:4rem 2rem; color:var(--text-muted);">
+    <i data-lucide="mail" style="width:36px; margin-bottom:1rem; opacity:0.4;"></i>
+    <p>No templates yet. Click <strong>New Template</strong> to create one.</p>
+</div>
+{% endif %}
+
+<!-- Create Modal -->
+<div id="create-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); backdrop-filter:blur(6px); z-index:200; align-items:center; justify-content:center;" x-data>
+    <div class="tmpl-modal-inner" @click.outside="document.getElementById('create-modal').style.display='none'">
+        <button onclick="document.getElementById('create-modal').style.display='none'" style="position:absolute;top:1.25rem;right:1.25rem;background:transparent;border:none;color:var(--text-muted);cursor:pointer;">
+            <i data-lucide="x" style="width:18px;"></i>
+        </button>
+        <h3 style="font-size:1.1rem; font-weight:700; margin-bottom:1.25rem;">Create Email Template</h3>
+        <form method="POST" style="display:flex; flex-direction:column; gap:0.875rem;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create">
+            <div class="tmpl-form-grid">
+                <div>
+                    <label style="display:block; font-size:0.78rem; color:var(--text-muted); margin-bottom:0.4rem; font-weight:500;">Name *</label>
+                    <input type="text" name="name" class="form-input" placeholder="e.g. Shortlist Email" required>
+                </div>
+                <div>
+                    <label style="display:block; font-size:0.78rem; color:var(--text-muted); margin-bottom:0.4rem; font-weight:500;">Type *</label>
+                    <select name="template_type" class="form-input">
+                        {% for val, lbl in type_choices %}
+                        <option value="{{ val }}">{{ lbl }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label style="display:block; font-size:0.78rem; color:var(--text-muted); margin-bottom:0.4rem; font-weight:500;">Subject *</label>
+                <input type="text" name="subject" class="form-input" placeholder="You've been shortlisted for {job_title}" required>
+            </div>
+            <div>
+                <label style="display:block; font-size:0.78rem; color:var(--text-muted); margin-bottom:0.4rem; font-weight:500;">Body *</label>
+                <textarea name="body" class="form-input" rows="7" required style="resize:vertical; font-family:inherit;" placeholder="Hi {candidate_name},&#10;&#10;We're pleased to inform you..."></textarea>
+            </div>
+            <div style="display:flex; gap:0.75rem; margin-top:0.25rem;">
+                <button type="button" onclick="document.getElementById('create-modal').style.display='none'" class="btn btn-outline" style="flex:1; font-size:0.875rem;">Cancel</button>
+                <button type="submit" class="btn btn-primary" style="flex:2; font-size:0.875rem;">
+                    <i data-lucide="plus" style="width:15px;"></i> Create Template
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.act-btn { display:inline-flex; align-items:center; gap:0.3rem; padding:0.28rem 0.6rem; border-radius:6px; font-size:0.74rem; font-weight:500; cursor:pointer; border:1px solid var(--border); background:transparent; color:var(--text-muted); transition:all 0.15s; text-decoration:none; white-space:nowrap; }
+.act-btn:hover { background:rgba(255,255,255,0.06); color:var(--text-main); }
+</style>
+{% endblock %}

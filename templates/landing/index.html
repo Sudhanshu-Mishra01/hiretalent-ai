@@ -1,0 +1,646 @@
+{% extends "base.html" %}
+
+{% block title %}Hiretalent - The AI-Driven Hiring Management System{% endblock %}
+
+{% block content %}
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<!-- Hero Section -->
+<section style="padding: 6rem 0 2rem; text-align: center; position: relative;">
+    <div class="container">
+        <div class="badge mb-4 reveal">✨ Revolutionize Your Hiring</div>
+        <h1 class="reveal delay-100" style="font-size: 4rem; margin-bottom: 1.5rem; max-width: 900px; margin-left: auto; margin-right: auto; line-height: 1.1;">
+            Hire Top Talent Faster with <span class="text-gradient">AI Precision</span>
+        </h1>
+        <p class="reveal delay-200" style="font-size: 1.25rem; color: var(--text-muted); margin-bottom: 2.5rem; max-width: 600px; margin-left: auto; margin-right: auto;">
+            Hiretalent is the complete end-to-end AI hiring platform. Generate JDs, screen resumes, and conduct AI video interviews in one place.
+        </p>
+        <div class="flex gap-4 justify-center reveal delay-300">
+            <a href="{% url 'accounts:register' %}" class="btn btn-primary" style="font-size: 1.125rem;">Start Free Trial</a>
+            <a href="#how-it-works" class="btn btn-outline" style="font-size: 1.125rem;">How it works</a>
+        </div>
+        <div class="mt-4 reveal delay-300" style="color: var(--text-muted); font-size: 0.875rem;">
+            200 Free Tokens on Signup • No Credit Card Required
+        </div>
+
+        <!-- Dashboard Mockup -->
+        <div class="mockup-container reveal delay-300">
+            <div class="mockup-window">
+                <div class="mockup-header">
+                    <div class="mockup-dot dot-red"></div>
+                    <div class="mockup-dot dot-yellow"></div>
+                    <div class="mockup-dot dot-green"></div>
+                </div>
+                <!-- Fake Dashboard UI -->
+                <div style="padding: 2rem; text-align: left; background: var(--bg-dark);">
+                    <div class="flex justify-between items-center mb-6">
+                        <div style="font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 700;">Active Jobs</div>
+                        <div class="badge badge-accent">12 New Candidates</div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="glass p-4" style="padding: 1rem; border-color: var(--primary);">
+                            <div style="font-weight: 600; margin-bottom: 0.5rem;">Senior Frontend Engineer</div>
+                            <div style="display: flex; justify-content: space-between; font-size: 0.875rem;">
+                                <span style="color: var(--text-muted);">45 Applicants</span>
+                                <span style="color: var(--success); font-weight: 600;">90% Match</span>
+                            </div>
+                            <div style="margin-top: 1rem; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px;">
+                                <div style="height: 100%; width: 90%; background: var(--success); border-radius: 2px;"></div>
+                            </div>
+                        </div>
+                        <div class="glass p-4" style="padding: 1rem;">
+                            <div style="font-weight: 600; margin-bottom: 0.5rem;">Product Manager</div>
+                            <div style="display: flex; justify-content: space-between; font-size: 0.875rem;">
+                                <span style="color: var(--text-muted);">12 Applicants</span>
+                                <span style="color: var(--accent); font-weight: 600;">85% Match</span>
+                            </div>
+                            <div style="margin-top: 1rem; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px;">
+                                <div style="height: 100%; width: 85%; background: var(--accent); border-radius: 2px;"></div>
+                            </div>
+                        </div>
+                        <div class="glass p-4" style="padding: 1rem;">
+                            <div style="font-weight: 600; margin-bottom: 0.5rem;">Data Scientist</div>
+                            <div style="display: flex; justify-content: space-between; font-size: 0.875rem;">
+                                <span style="color: var(--text-muted);">28 Applicants</span>
+                                <span style="color: var(--success); font-weight: 600;">95% Match</span>
+                            </div>
+                            <div style="margin-top: 1rem; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px;">
+                                <div style="height: 100%; width: 95%; background: var(--success); border-radius: 2px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Social Proof Marquee -->
+<section style="padding: 2rem 0; border-bottom: 1px solid var(--border);">
+    <div class="container text-center">
+        <p style="color: var(--text-muted); font-size: 0.875rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1rem;">Trusted by innovative teams worldwide</p>
+        <div class="marquee-container">
+            <div class="marquee-content">
+                <!-- Repeated for infinite scroll effect -->
+                <div class="marquee-item"><span style="font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800;">Acme Corp</span></div>
+                <div class="marquee-item"><span style="font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800;">TechFlow</span></div>
+                <div class="marquee-item"><span style="font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800;">Globex</span></div>
+                <div class="marquee-item"><span style="font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800;">Soylent</span></div>
+                <div class="marquee-item"><span style="font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800;">Initech</span></div>
+                <div class="marquee-item"><span style="font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800;">Umbrella</span></div>
+                <div class="marquee-item"><span style="font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800;">Acme Corp</span></div>
+                <div class="marquee-item"><span style="font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800;">TechFlow</span></div>
+                <div class="marquee-item"><span style="font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800;">Globex</span></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works (Timeline) -->
+<section id="how-it-works" style="padding: 6rem 0;">
+    <div class="container">
+        <div class="grid grid-cols-2 gap-12 items-center">
+            <div class="reveal">
+                <h2 style="font-size: 2.5rem; margin-bottom: 1rem;">Automate the busywork. Focus on the human connection.</h2>
+                <p style="color: var(--text-muted); font-size: 1.125rem; margin-bottom: 2rem;">Our 4-step process replaces hours of manual screening and scheduling with instant AI analysis.</p>
+                
+                <div class="mt-8">
+                    <div class="timeline-step">
+                        <div class="step-number">1</div>
+                        <div>
+                            <h4 style="font-size: 1.25rem; margin-bottom: 0.5rem;">Generate the JD</h4>
+                            <p style="color: var(--text-muted);">Input a title and core skills. Our LLM creates a compelling, unbiased job description in seconds.</p>
+                        </div>
+                    </div>
+                    <div class="timeline-step">
+                        <div class="step-number">2</div>
+                        <div>
+                            <h4 style="font-size: 1.25rem; margin-bottom: 0.5rem;">AI Resume Screening</h4>
+                            <p style="color: var(--text-muted);">Candidates upload PDFs. Our vector engine instantly scores them against the JD requirements.</p>
+                        </div>
+                    </div>
+                    <div class="timeline-step">
+                        <div class="step-number">3</div>
+                        <div>
+                            <h4 style="font-size: 1.25rem; margin-bottom: 0.5rem;">Asynchronous AI Interviews</h4>
+                            <p style="color: var(--text-muted);">Shortlisted candidates answer dynamic AI-generated video questions. No scheduling headaches.</p>
+                        </div>
+                    </div>
+                    <div class="timeline-step">
+                        <div class="step-number">4</div>
+                        <div>
+                            <h4 style="font-size: 1.25rem; margin-bottom: 0.5rem;">Review & Hire</h4>
+                            <p style="color: var(--text-muted);">HR reviews the recorded videos, AI transcripts, and evaluation scores. Make an offer with confidence.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="reveal delay-200">
+                <div class="glass" style="padding: 2rem; border-color: var(--primary); background: linear-gradient(180deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%); min-height: 500px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;">
+                    <i data-lucide="zap" style="width: 64px; height: 64px; color: var(--primary); margin-bottom: 1.5rem;"></i>
+                    <h3 style="font-size: 1.5rem; margin-bottom: 1rem;">Powered by Groq</h3>
+                    <p style="color: var(--text-muted);">Inference happens at 800+ tokens per second. Candidates and HR experience zero latency.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Bento Grid -->
+<section id="features" style="padding: 6rem 0; background: var(--bg-section);">
+    <div class="container">
+        <div class="text-center mb-12 reveal">
+            <h2 style="font-size: 2.5rem; margin-bottom: 1rem;">AI Superpowers for Modern HR</h2>
+            <p style="color: var(--text-muted); font-size: 1.125rem;">Everything you need to scale your team efficiently.</p>
+        </div>
+
+        <div class="bento-grid reveal delay-100">
+            <!-- Large Bento Item 1 -->
+            <div class="glass bento-item bento-large" style="padding: 2.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem;">
+                    <div>
+                        <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem;">Hyper-Accurate Screening</h3>
+                        <p style="color: var(--text-muted); max-width: 400px;">We use advanced vector embeddings to match context, not just keywords. No more qualified candidates slipping through the cracks.</p>
+                    </div>
+                    <div style="width: 64px; height: 64px; background: rgba(6, 182, 212, 0.1); border-radius: 16px; display: flex; align-items: center; justify-content: center;">
+                        <i data-lucide="scan-face" style="color: var(--accent); width: 32px; height: 32px;"></i>
+                    </div>
+                </div>
+                <div style="background: var(--bg-dark); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; margin-top: auto;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.875rem;">
+                        <span style="color: var(--text-muted);">Keyword Match</span>
+                        <span style="color: var(--error);">Failed</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 0.875rem;">
+                        <span style="color: var(--primary); font-weight: 600;">Hiretalent Semantic Match</span>
+                        <span style="color: var(--success); font-weight: 600;">98% Fit</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Small Bento Item 1 -->
+            <div class="glass bento-item" style="padding: 2.5rem; justify-content: space-between;">
+                <div>
+                    <div style="width: 48px; height: 48px; background: rgba(99, 102, 241, 0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 1.5rem;">
+                        <i data-lucide="file-text" style="color: var(--primary);"></i>
+                    </div>
+                    <h3 style="font-size: 1.25rem; margin-bottom: 0.5rem;">Instant JDs</h3>
+                    <p style="color: var(--text-muted);">Generate inclusive, compliant job descriptions in 3 seconds.</p>
+                </div>
+            </div>
+
+            <!-- Small Bento Item 2 -->
+            <div class="glass bento-item" style="padding: 2.5rem; justify-content: space-between;">
+                <div>
+                    <div style="width: 48px; height: 48px; background: rgba(16, 185, 129, 0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 1.5rem;">
+                        <i data-lucide="shield-check" style="color: var(--success);"></i>
+                    </div>
+                    <h3 style="font-size: 1.25rem; margin-bottom: 0.5rem;">Bias Reduction</h3>
+                    <p style="color: var(--text-muted);">AI evaluations mask personal identifiers to ensure fair hiring.</p>
+                </div>
+            </div>
+
+            <!-- Large Bento Item 2 -->
+            <div class="glass bento-item bento-large" style="padding: 2.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                    <div>
+                        <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem;">Interactive Video Interviews</h3>
+                        <p style="color: var(--text-muted); max-width: 400px;">Our AI interviewer asks dynamic follow-up questions based on the candidate's real-time answers. It's like having a senior engineer conduct the technical screen.</p>
+                    </div>
+                    <div style="width: 64px; height: 64px; background: rgba(244, 63, 94, 0.1); border-radius: 16px; display: flex; align-items: center; justify-content: center;">
+                        <i data-lucide="video" style="color: #F43F5E; width: 32px; height: 32px;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Testimonials -->
+<section style="padding: 6rem 0; overflow: hidden;">
+    <div class="container text-center mb-12 reveal">
+        <h2 style="font-size: 2.5rem; margin-bottom: 1rem;">Loved by HR Leaders</h2>
+    </div>
+    
+    <div class="marquee-container reveal delay-100" style="padding: 0; margin-bottom: 1.5rem; flex-direction: column; gap: 1.5rem;">
+        <!-- Row 1 -->
+        <div class="marquee-content" style="animation-duration: 45s;">
+            <!-- Review 1 -->
+            <div class="glass" style="flex: 0 0 380px; padding: 1.5rem; text-align: left; white-space: normal; display: flex; flex-direction: column; gap: 1rem; border-radius: 12px;">
+                <div class="flex items-center gap-3">
+                    <div style="width: 40px; height: 40px; border-radius: 50%; background: #a855f7; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.875rem; color: white;">AL</div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.95rem; line-height: 1.2;">Alvin Lim</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">CTO at TechFlow</div>
+                    </div>
+                </div>
+                <p style="font-size: 0.95rem; color: var(--text-card); line-height: 1.5; flex-grow: 1;">"Hiretalent was truly a game-changer and a great guide for me as we scaled our engineering team."</p>
+                <div class="flex gap-1" style="color: var(--accent);">
+                    <i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i>
+                </div>
+            </div>
+            <!-- Review 2 -->
+            <div class="glass" style="flex: 0 0 380px; padding: 1.5rem; text-align: left; white-space: normal; display: flex; flex-direction: column; gap: 1rem; border-radius: 12px;">
+                <div class="flex items-center gap-3">
+                    <div style="width: 40px; height: 40px; border-radius: 50%; background: #ec4899; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.875rem; color: white;">MG</div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.95rem; line-height: 1.2;">Maria Garcia</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">VP of HR at Globex</div>
+                    </div>
+                </div>
+                <p style="font-size: 0.95rem; color: var(--text-card); line-height: 1.5; flex-grow: 1;">"The async video interviews are highly structured. I was able to transition to a much faster hiring cadence thanks to this."</p>
+                <div class="flex gap-1" style="color: var(--accent);">
+                    <i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i>
+                </div>
+            </div>
+            <!-- Review 3 -->
+            <div class="glass" style="flex: 0 0 380px; padding: 1.5rem; text-align: left; white-space: normal; display: flex; flex-direction: column; gap: 1rem; border-radius: 12px;">
+                <div class="flex items-center gap-3">
+                    <div style="width: 40px; height: 40px; border-radius: 50%; background: #3b82f6; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.875rem; color: white;">SH</div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.95rem; line-height: 1.2;">Sandeep H.</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">Digital Marketing Strategist</div>
+                    </div>
+                </div>
+                <p style="font-size: 0.95rem; color: var(--text-card); line-height: 1.5; flex-grow: 1;">"The AI evaluations are incredibly accurate. Whether you're new or sharpening your process, this provides everything you need."</p>
+                <div class="flex gap-1" style="color: var(--accent);">
+                    <i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i>
+                </div>
+            </div>
+            <!-- Duplicates -->
+            <div class="glass" style="flex: 0 0 380px; padding: 1.5rem; text-align: left; white-space: normal; display: flex; flex-direction: column; gap: 1rem; border-radius: 12px;">
+                <div class="flex items-center gap-3">
+                    <div style="width: 40px; height: 40px; border-radius: 50%; background: #a855f7; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.875rem; color: white;">AL</div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.95rem; line-height: 1.2;">Alvin Lim</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">CTO at TechFlow</div>
+                    </div>
+                </div>
+                <p style="font-size: 0.95rem; color: var(--text-card); line-height: 1.5; flex-grow: 1;">"Hiretalent was truly a game-changer and a great guide for me as we scaled our engineering team."</p>
+                <div class="flex gap-1" style="color: var(--accent);">
+                    <i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i>
+                </div>
+            </div>
+            <div class="glass" style="flex: 0 0 380px; padding: 1.5rem; text-align: left; white-space: normal; display: flex; flex-direction: column; gap: 1rem; border-radius: 12px;">
+                <div class="flex items-center gap-3">
+                    <div style="width: 40px; height: 40px; border-radius: 50%; background: #ec4899; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.875rem; color: white;">MG</div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.95rem; line-height: 1.2;">Maria Garcia</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">VP of HR at Globex</div>
+                    </div>
+                </div>
+                <p style="font-size: 0.95rem; color: var(--text-card); line-height: 1.5; flex-grow: 1;">"The async video interviews are highly structured. I was able to transition to a much faster hiring cadence thanks to this."</p>
+                <div class="flex gap-1" style="color: var(--accent);">
+                    <i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i>
+                </div>
+            </div>
+            <div class="glass" style="flex: 0 0 380px; padding: 1.5rem; text-align: left; white-space: normal; display: flex; flex-direction: column; gap: 1rem; border-radius: 12px;">
+                <div class="flex items-center gap-3">
+                    <div style="width: 40px; height: 40px; border-radius: 50%; background: #3b82f6; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.875rem; color: white;">SH</div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.95rem; line-height: 1.2;">Sandeep H.</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">Digital Marketing Strategist</div>
+                    </div>
+                </div>
+                <p style="font-size: 0.95rem; color: var(--text-card); line-height: 1.5; flex-grow: 1;">"The AI evaluations are incredibly accurate. Whether you're new or sharpening your process, this provides everything you need."</p>
+                <div class="flex gap-1" style="color: var(--accent);">
+                    <i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 2 -->
+        <div class="marquee-content reverse" style="animation-duration: 40s;">
+            <!-- Review 4 -->
+            <div class="glass" style="flex: 0 0 380px; padding: 1.5rem; text-align: left; white-space: normal; display: flex; flex-direction: column; gap: 1rem; border-radius: 12px;">
+                <div class="flex items-center gap-3">
+                    <div style="width: 40px; height: 40px; border-radius: 50%; background: #ef4444; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.875rem; color: white;">SJ</div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.95rem; line-height: 1.2;">Sarah Johnson</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">Marketing Manager</div>
+                    </div>
+                </div>
+                <p style="font-size: 0.95rem; color: var(--text-card); line-height: 1.5; flex-grow: 1;">"Perfect for busy teams. I could screen at my own pace and apply the insights immediately."</p>
+                <div class="flex gap-1" style="color: var(--accent);">
+                    <i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i>
+                </div>
+            </div>
+            <!-- Review 5 -->
+            <div class="glass" style="flex: 0 0 380px; padding: 1.5rem; text-align: left; white-space: normal; display: flex; flex-direction: column; gap: 1rem; border-radius: 12px;">
+                <div class="flex items-center gap-3">
+                    <div style="width: 40px; height: 40px; border-radius: 50%; background: #8b5cf6; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.875rem; color: white;">JW</div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.95rem; line-height: 1.2;">James Wilson</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">Senior Product Manager</div>
+                    </div>
+                </div>
+                <p style="font-size: 0.95rem; color: var(--text-card); line-height: 1.5; flex-grow: 1;">"Best investment we made this year. The automated JD generation saved me countless hours."</p>
+                <div class="flex gap-1" style="color: var(--accent);">
+                    <i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i>
+                </div>
+            </div>
+            <!-- Review 6 -->
+            <div class="glass" style="flex: 0 0 380px; padding: 1.5rem; text-align: left; white-space: normal; display: flex; flex-direction: column; gap: 1rem; border-radius: 12px;">
+                <div class="flex items-center gap-3">
+                    <div style="width: 40px; height: 40px; border-radius: 50%; background: #f97316; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.875rem; color: white;">LC</div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.95rem; line-height: 1.2;">Lisa Chen</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">UX Designer</div>
+                    </div>
+                </div>
+                <p style="font-size: 0.95rem; color: var(--text-card); line-height: 1.5; flex-grow: 1;">"The AI screening is top-notch and the scoring is always up-to-date with industry standards."</p>
+                <div class="flex gap-1" style="color: var(--accent);">
+                    <i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i>
+                </div>
+            </div>
+            <!-- Duplicates -->
+            <div class="glass" style="flex: 0 0 380px; padding: 1.5rem; text-align: left; white-space: normal; display: flex; flex-direction: column; gap: 1rem; border-radius: 12px;">
+                <div class="flex items-center gap-3">
+                    <div style="width: 40px; height: 40px; border-radius: 50%; background: #ef4444; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.875rem; color: white;">SJ</div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.95rem; line-height: 1.2;">Sarah Johnson</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">Marketing Manager</div>
+                    </div>
+                </div>
+                <p style="font-size: 0.95rem; color: var(--text-card); line-height: 1.5; flex-grow: 1;">"Perfect for busy teams. I could screen at my own pace and apply the insights immediately."</p>
+                <div class="flex gap-1" style="color: var(--accent);">
+                    <i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i>
+                </div>
+            </div>
+            <div class="glass" style="flex: 0 0 380px; padding: 1.5rem; text-align: left; white-space: normal; display: flex; flex-direction: column; gap: 1rem; border-radius: 12px;">
+                <div class="flex items-center gap-3">
+                    <div style="width: 40px; height: 40px; border-radius: 50%; background: #8b5cf6; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.875rem; color: white;">JW</div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.95rem; line-height: 1.2;">James Wilson</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">Senior Product Manager</div>
+                    </div>
+                </div>
+                <p style="font-size: 0.95rem; color: var(--text-card); line-height: 1.5; flex-grow: 1;">"Best investment we made this year. The automated JD generation saved me countless hours."</p>
+                <div class="flex gap-1" style="color: var(--accent);">
+                    <i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i>
+                </div>
+            </div>
+            <div class="glass" style="flex: 0 0 380px; padding: 1.5rem; text-align: left; white-space: normal; display: flex; flex-direction: column; gap: 1rem; border-radius: 12px;">
+                <div class="flex items-center gap-3">
+                    <div style="width: 40px; height: 40px; border-radius: 50%; background: #f97316; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.875rem; color: white;">LC</div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.95rem; line-height: 1.2;">Lisa Chen</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">UX Designer</div>
+                    </div>
+                </div>
+                <p style="font-size: 0.95rem; color: var(--text-card); line-height: 1.5; flex-grow: 1;">"The AI screening is top-notch and the scoring is always up-to-date with industry standards."</p>
+                <div class="flex gap-1" style="color: var(--accent);">
+                    <i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i><i data-lucide="star" style="fill: currentColor; width: 14px;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Pricing -->
+<section id="pricing" style="padding: 6rem 0;">
+    <div class="container">
+        <div class="text-center mb-12 reveal">
+            <h2 style="font-size: 2.5rem; margin-bottom: 1rem;">Simple, Token-Based Pricing</h2>
+            <p style="color: var(--text-muted); font-size: 1.125rem;">Pay only for the AI processing you use.</p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-8 reveal delay-100" style="max-width: 1000px; margin: 0 auto;">
+            <!-- Starter -->
+            <div class="glass" style="padding: 2.5rem;">
+                <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem;">Free Trial</h3>
+                <div style="font-size: 2.5rem; font-weight: 700; margin-bottom: 1.5rem; font-family: 'Syne', sans-serif;">$0</div>
+                <ul style="list-style: none; margin-bottom: 2rem;">
+                    <li class="flex items-center gap-2 mb-2"><i data-lucide="check" style="color: var(--primary); width: 16px;"></i> 200 Tokens</li>
+                    <li class="flex items-center gap-2 mb-2"><i data-lucide="check" style="color: var(--primary); width: 16px;"></i> ~40 AI JD Generations</li>
+                    <li class="flex items-center gap-2 mb-2"><i data-lucide="check" style="color: var(--primary); width: 16px;"></i> ~100 Resume Screens</li>
+                </ul>
+                <a href="{% url 'accounts:register' %}" class="btn btn-outline w-full">Start Free</a>
+            </div>
+
+            <!-- Pro -->
+            <div class="glass scale-mobile-none" style="padding: 2.5rem; border-color: var(--primary); position: relative; transform: scale(1.05); z-index: 2;">
+                <div class="badge" style="position: absolute; top: -16px; left: 50%; transform: translateX(-50%); background: var(--primary); color: white;">Most Popular</div>
+                <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem;">Starter Plan</h3>
+                <div style="font-size: 2.5rem; font-weight: 700; margin-bottom: 1.5rem; font-family: 'Syne', sans-serif;">$29<span style="font-size: 1rem; color: var(--text-muted); font-weight: 400;">/mo</span></div>
+                <ul style="list-style: none; margin-bottom: 2rem;">
+                    <li class="flex items-center gap-2 mb-2"><i data-lucide="check" style="color: var(--primary); width: 16px;"></i> 1,000 Tokens/mo</li>
+                    <li class="flex items-center gap-2 mb-2"><i data-lucide="check" style="color: var(--primary); width: 16px;"></i> Unlimited Active Jobs</li>
+                    <li class="flex items-center gap-2 mb-2"><i data-lucide="check" style="color: var(--primary); width: 16px;"></i> Priority Support</li>
+                </ul>
+                <a href="{% url 'accounts:register' %}" class="btn btn-primary w-full">Choose Starter</a>
+            </div>
+
+            <!-- Enterprise -->
+            <div class="glass" style="padding: 2.5rem; background: linear-gradient(135deg, rgba(168,85,247,0.05), rgba(99,102,241,0.05));">
+                <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(168,85,247,0.1); margin-bottom: 1rem; display: flex; align-items: center; justify-content: center;">
+                    <i data-lucide="building" style="color: #C084FC; width: 24px;"></i>
+                </div>
+                <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem;">Enterprise Plan</h3>
+                <div style="font-size: 2.5rem; font-weight: 700; margin-bottom: 1.5rem; font-family: 'Syne', sans-serif;">Custom</div>
+                <ul style="list-style: none; margin-bottom: 2rem;">
+                    <li class="flex items-center gap-2 mb-2"><i data-lucide="check" style="color: var(--primary); width: 16px;"></i> Unlimited Tokens</li>
+                    <li class="flex items-center gap-2 mb-2"><i data-lucide="check" style="color: var(--primary); width: 16px;"></i> Dedicated Account Manager</li>
+                    <li class="flex items-center gap-2 mb-2"><i data-lucide="check" style="color: var(--primary); width: 16px;"></i> Custom API Integrations</li>
+                    <li class="flex items-center gap-2 mb-2"><i data-lucide="check" style="color: var(--primary); width: 16px;"></i> SLA & Premium Support</li>
+                </ul>
+                <a href="#contact" class="btn btn-outline w-full" style="border-color: #C084FC; color: #C084FC;">Contact Sales</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Contact Section -->
+<section id="contact" style="padding: 6rem 0; position: relative;">
+    <div class="container">
+        <div class="grid grid-cols-2 gap-12 items-center">
+            
+            <!-- Left: Content & Details -->
+            <div class="reveal">
+                <div class="badge mb-4">💬 Enterprise & Support</div>
+                <h2 style="font-size: 3rem; margin-bottom: 1rem; line-height: 1.1;">Get in Touch</h2>
+                <p style="color: var(--text-muted); font-size: 1.125rem; margin-bottom: 2.5rem; max-width: 450px;">
+                    Whether you're looking for an enterprise plan, need a custom integration, or just have a question—our team is ready to help.
+                </p>
+                
+                <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                    <div style="display: flex; align-items: flex-start; gap: 1rem;">
+                        <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.2); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                            <i data-lucide="mail" style="color: var(--primary); width: 24px; height: 24px;"></i>
+                        </div>
+                        <div>
+                            <h4 style="font-size: 1.125rem; margin-bottom: 0.25rem;">Email Us</h4>
+                            <a href="mailto:hello@hiretalent.io" style="color: var(--text-muted); text-decoration: none; font-size: 0.95rem; transition: color 0.2s;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--text-muted)'">hello@hiretalent.io</a>
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; align-items: flex-start; gap: 1rem;">
+                        <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(6,182,212,0.1); border: 1px solid rgba(6,182,212,0.2); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                            <i data-lucide="phone-call" style="color: var(--accent); width: 24px; height: 24px;"></i>
+                        </div>
+                        <div>
+                            <h4 style="font-size: 1.125rem; margin-bottom: 0.25rem;">Call Sales</h4>
+                            <p style="color: var(--text-muted); font-size: 0.95rem;">+1 (555) 123-4567<br><span style="font-size: 0.8rem; opacity: 0.7;">Mon-Fri, 9am-6pm EST</span></p>
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; align-items: flex-start; gap: 1rem;">
+                        <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.2); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                            <i data-lucide="map-pin" style="color: var(--success); width: 24px; height: 24px;"></i>
+                        </div>
+                        <div>
+                            <h4 style="font-size: 1.125rem; margin-bottom: 0.25rem;">HQ Office</h4>
+                            <p style="color: var(--text-muted); font-size: 0.95rem;">120 Innovation Drive<br>San Francisco, CA 94105</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Right: Contact Form -->
+            <div class="reveal delay-200">
+                <div class="glass p-8" style="padding: 2.5rem; position: relative; overflow: hidden;" x-data="{ submitted: false, loading: false, submitForm() { this.loading = true; setTimeout(() => { this.loading = false; this.submitted = true; }, 1200); } }">
+                    <!-- Decorator -->
+                    <div style="position: absolute; top: 0; right: 0; width: 150px; height: 150px; background: radial-gradient(circle, rgba(99,102,241,0.15) 0%, transparent 70%); pointer-events: none; transform: translate(30%, -30%);"></div>
+                    
+                    <div x-show="!submitted" x-transition.duration.300ms>
+                        <h3 style="font-size: 1.5rem; margin-bottom: 1.5rem;">Send a Message</h3>
+                        <form @submit.prevent="submitForm()" style="display: flex; flex-direction: column; gap: 1.25rem;">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em;">First Name</label>
+                                    <input type="text" class="form-input" style="padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.95rem;" required>
+                                </div>
+                                <div>
+                                    <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em;">Last Name</label>
+                                    <input type="text" class="form-input" style="padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.95rem;" required>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em;">Work Email</label>
+                                <input type="email" class="form-input" style="padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.95rem;" placeholder="name@company.com" required>
+                            </div>
+                            
+                            <div>
+                                <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em;">Subject</label>
+                                <select class="form-input" style="padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.95rem; cursor: pointer;">
+                                    <option value="enterprise">Enterprise Plan Inquiry</option>
+                                    <option value="demo">Request a Demo</option>
+                                    <option value="support">Technical Support</option>
+                                    <option value="other">Other Question</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em;">How can we help?</label>
+                                <textarea class="form-input" rows="4" style="padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.95rem; resize: vertical;" placeholder="Tell us about your hiring needs..." required></textarea>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary" style="padding: 0.875rem; font-size: 1rem; position: relative;" :disabled="loading">
+                                <span x-show="!loading" style="display: flex; align-items: center; justify-content: center; gap: 0.5rem;"><i data-lucide="send" style="width: 18px;"></i> Send Message</span>
+                                <span x-show="loading" style="display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+                                    <i data-lucide="loader-2" class="spin" style="width: 18px;"></i> Sending...
+                                </span>
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Success State -->
+                    <div x-show="submitted" x-transition.duration.500ms style="display: none; text-align: center; padding: 2rem 0;">
+                        <div style="width: 64px; height: 64px; border-radius: 50%; background: rgba(16,185,129,0.1); border: 2px solid rgba(16,185,129,0.3); display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem;">
+                            <i data-lucide="check" style="color: var(--success); width: 32px; height: 32px;"></i>
+                        </div>
+                        <h3 style="font-size: 1.5rem; margin-bottom: 0.75rem;">Message Sent!</h3>
+                        <p style="color: var(--text-muted); line-height: 1.6; margin-bottom: 2rem;">
+                            Thank you for reaching out. A member of our team will get back to you within 24 hours.
+                        </p>
+                        <button @click="submitted = false" class="btn btn-outline">Send Another Message</button>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+</section>
+
+<!-- FAQ Section (Alpine.js) -->
+<section style="padding: 6rem 0; background: var(--bg-section);">
+    <div class="container">
+        <div class="text-center mb-12 reveal">
+            <h2 style="font-size: 2.5rem; margin-bottom: 1rem;">Frequently Asked Questions</h2>
+        </div>
+        
+        <div class="reveal delay-100" style="max-width: 800px; margin: 0 auto;" x-data="{ activeAccordion: null }">
+            
+            <div class="accordion-item">
+                <div class="accordion-header" @click="activeAccordion = activeAccordion === 1 ? null : 1">
+                    <span>How do tokens work?</span>
+                    <i data-lucide="chevron-down" :style="activeAccordion === 1 ? 'transform: rotate(180deg);' : ''" style="transition: transform 0.3s;"></i>
+                </div>
+                <div class="accordion-content" x-show="activeAccordion === 1" x-collapse>
+                    Tokens are the currency of Hiretalent. Different AI actions cost different amounts of tokens. For example, generating a Job Description costs 5 tokens, while screening a resume costs 2 tokens. You start with 200 free tokens!
+                </div>
+            </div>
+
+            <div class="accordion-item">
+                <div class="accordion-header" @click="activeAccordion = activeAccordion === 2 ? null : 2">
+                    <span>Is the AI biased?</span>
+                    <i data-lucide="chevron-down" :style="activeAccordion === 2 ? 'transform: rotate(180deg);' : ''" style="transition: transform 0.3s;"></i>
+                </div>
+                <div class="accordion-content" x-show="activeAccordion === 2" x-collapse>
+                    We actively prompt our LLM models to evaluate candidates purely on skills, experience, and the specific requirements of the JD. Personal identifiers are de-prioritized during the vector matching process.
+                </div>
+            </div>
+
+            <div class="accordion-item">
+                <div class="accordion-header" @click="activeAccordion = activeAccordion === 3 ? null : 3">
+                    <span>Can I use my own interview questions?</span>
+                    <i data-lucide="chevron-down" :style="activeAccordion === 3 ? 'transform: rotate(180deg);' : ''" style="transition: transform 0.3s;"></i>
+                </div>
+                <div class="accordion-content" x-show="activeAccordion === 3" x-collapse>
+                    Yes! While our AI can generate a list of behavioral and technical questions based on the JD, you have full control to edit, delete, or write your own questions before sending the interview link to the candidate.
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Footer -->
+<footer style="padding: 3rem 0; border-top: 1px solid var(--border);">
+    <div class="container flex justify-between items-center">
+        <div class="flex items-center gap-2">
+            <i data-lucide="layers" style="color: var(--primary);"></i>
+            <span style="font-family: 'Syne', sans-serif; font-weight: 700;">Hiretalent</span>
+        </div>
+        <div style="color: var(--text-muted); font-size: 0.875rem;">
+            &copy; 2026 Hiretalent. All rights reserved.
+        </div>
+    </div>
+</footer>
+
+<!-- Scroll Reveal Script -->
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const observerOptions = {
+        root: null,
+        rootMargin: '0px',
+        threshold: 0.1
+    };
+
+    const observer = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('active');
+                observer.unobserve(entry.target);
+            }
+        });
+    }, observerOptions);
+
+    document.querySelectorAll('.reveal').forEach((el) => {
+        observer.observe(el);
+    });
+});
+</script>
+{% endblock %}

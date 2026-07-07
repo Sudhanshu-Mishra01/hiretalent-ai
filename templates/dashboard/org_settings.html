@@ -1,0 +1,107 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Organization Settings — Hiretalent{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header">
+    <div>
+        <h1>Organization Settings</h1>
+        <p>Manage your company profile and preferences</p>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; position: relative; z-index: 1;">
+    
+    <!-- Settings Form -->
+    <div class="section-card">
+        <div class="section-card-header">
+            <span class="section-card-title">General Information</span>
+        </div>
+        <div class="section-card-body" style="padding: 1.5rem;">
+            {% if messages %}
+            {% for message in messages %}
+            <div style="padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1.5rem; font-size: 0.875rem; background: {% if message.tags == 'error' %}rgba(244,63,94,0.08){% else %}rgba(16,185,129,0.08){% endif %}; border: 1px solid {% if message.tags == 'error' %}rgba(244,63,94,0.2){% else %}rgba(16,185,129,0.2){% endif %}; color: {% if message.tags == 'error' %}#FB7185{% else %}#34D399{% endif %};">
+                {{ message }}
+            </div>
+            {% endfor %}
+            {% endif %}
+
+            <form method="POST">
+                {% csrf_token %}
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem;">
+                    <div>
+                        <label style="display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em;">Organization Name</label>
+                        <input type="text" name="name" value="{{ org.name }}" class="form-input" required>
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em;">Industry</label>
+                        <input type="text" name="industry" value="{{ org.industry }}" class="form-input">
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.5rem;">
+                    <div>
+                        <label style="display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em;">Company Size</label>
+                        <select name="size" class="form-input">
+                            <option value="1-10" {% if org.size == '1-10' %}selected{% endif %}>1-10 employees</option>
+                            <option value="11-50" {% if org.size == '11-50' %}selected{% endif %}>11-50 employees</option>
+                            <option value="51-200" {% if org.size == '51-200' %}selected{% endif %}>51-200 employees</option>
+                            <option value="201-500" {% if org.size == '201-500' %}selected{% endif %}>201-500 employees</option>
+                            <option value="500+" {% if org.size == '500+' %}selected{% endif %}>500+ employees</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em;">Billing Email</label>
+                        <input type="email" name="billing_email" value="{{ org.billing_email }}" class="form-input" placeholder="billing@company.com">
+                    </div>
+                </div>
+
+                <div style="border-top: 1px solid var(--border); padding-top: 1.5rem; display: flex; justify-content: flex-end;">
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Danger Zone / Status -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <div class="section-card">
+            <div class="section-card-header">
+                <span class="section-card-title">Add-ons</span>
+            </div>
+            <div class="section-card-body">
+                {% if org.addons.all %}
+                    {% for addon in org.addons.all %}
+                    <div class="data-row">
+                        <div>
+                            <div style="font-size: 0.875rem; font-weight: 600;">{{ addon.get_addon_type_display }}</div>
+                            <div style="font-size: 0.7rem; color: var(--text-muted);">
+                                {% if addon.is_enabled %}Active{% else %}Inactive{% endif %}
+                            </div>
+                        </div>
+                        <span class="status-dot {% if addon.is_enabled %}dot-green{% else %}dot-muted{% endif %}"></span>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div style="padding: 1.5rem; font-size: 0.875rem; color: var(--text-muted); text-align: center;">
+                        No active add-ons. Contact support to enable premium features.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="section-card" style="border-color: rgba(244,63,94,0.3);">
+            <div class="section-card-header" style="background: rgba(244,63,94,0.05);">
+                <span class="section-card-title" style="color: #FB7185;">Danger Zone</span>
+            </div>
+            <div class="section-card-body" style="padding: 1.5rem;">
+                <p style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 1rem;">
+                    Permanently delete your organization and all associated data. This action cannot be undone.
+                </p>
+                <button class="btn btn-outline" style="color: #FB7185; border-color: rgba(244,63,94,0.3); width: 100%;">
+                    Delete Organization
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

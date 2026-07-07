@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Start Free Trial - Hiretalent{% endblock %}
+
+{% block content %}
+<div class="orb orb-1"></div>
+
+<section style="min-height: calc(100vh - 80px); display: flex; align-items: center; justify-content: center; padding: 2rem;">
+    <div class="glass" style="width: 100%; max-width: 600px; padding: 2.5rem;">
+        <div class="text-center mb-8">
+            <h1 style="font-size: 2rem; margin-bottom: 0.5rem;">Create your organization</h1>
+            <p style="color: var(--text-muted);">Get 200 free AI tokens instantly.</p>
+        </div>
+
+        <form method="POST">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                <div class="mb-4 p-3" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px; color: var(--error); font-size: 0.875rem;">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <h3 style="margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;">Organization Details</h3>
+            
+            <div class="form-group">
+                <label class="form-label" for="{{ form.org_name.id_for_label }}">Organization Name</label>
+                {{ form.org_name }}
+                {% if form.org_name.errors %}
+                    <div style="color: var(--error); font-size: 0.75rem; margin-top: 0.25rem;">{{ form.org_name.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.industry.id_for_label }}">Industry</label>
+                    {{ form.industry }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.org_size.id_for_label }}">Company Size</label>
+                    {{ form.org_size }}
+                </div>
+            </div>
+
+            <h3 style="margin-bottom: 1rem; margin-top: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;">Admin User</h3>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.first_name.id_for_label }}">First Name</label>
+                    {{ form.first_name }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.last_name.id_for_label }}">Last Name</label>
+                    {{ form.last_name }}
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="{{ form.email.id_for_label }}">Work Email</label>
+                {{ form.email }}
+                {% if form.email.errors %}
+                    <div style="color: var(--error); font-size: 0.75rem; margin-top: 0.25rem;">{{ form.email.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.password1.id_for_label }}">Password</label>
+                    {{ form.password1 }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.password2.id_for_label }}">Confirm Password</label>
+                    {{ form.password2 }}
+                    {% if form.password2.errors %}
+                        <div style="color: var(--error); font-size: 0.75rem; margin-top: 0.25rem;">{{ form.password2.errors }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-full mt-4">Create Organization & Get Tokens</button>
+        </form>
+
+        <div class="text-center mt-6" style="font-size: 0.875rem; color: var(--text-muted);">
+            Already have an account? <a href="{% url 'accounts:login' %}" style="color: var(--primary);">Sign in</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

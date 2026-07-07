@@ -1,0 +1,19 @@
+Hi {{ candidate_name }},
+
+You've been invited to a video interview for the {{ job_title }} role at {{ org_name }}.
+
+When:     {{ scheduled_at|date:"l, M d, Y" }} at {{ scheduled_at|date:"H:i" }}
+Duration: {{ duration_minutes }} minutes
+
+Join here: {{ invite_url }}
+
+Before you join:
+- Use Chrome or Edge on a laptop or desktop
+- Find a quiet space with good lighting
+- Test your camera and mic — the link runs a system check
+- You'll be asked to share your screen and keep your camera on
+- You can join up to 15 minutes before the scheduled time
+
+A calendar invite is attached to this email. Need to reschedule? Reply to this email.
+
+— Hiretalent (on behalf of {{ org_name }})

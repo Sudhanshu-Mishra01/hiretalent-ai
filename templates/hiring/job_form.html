@@ -1,0 +1,620 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}{{ action }} Job — Hiretalent{% endblock %}
+
+{% block dashboard_content %}
+<style>
+.studio-layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 2rem;
+    padding-bottom: 100px;
+}
+@media (max-width: 1024px) { .studio-layout { grid-template-columns: 1fr; } }
+
+/* Ghost Inputs — theme-aware */
+.ghost-group { position: relative; margin-bottom: 1.5rem; }
+.ghost-label {
+    position: absolute; left: 0.875rem; top: -0.5rem;
+    background: var(--bg-dark); padding: 0 0.4rem;
+    font-size: 0.68rem; font-weight: 700; color: var(--primary);
+    border-radius: 4px; z-index: 2; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.ghost-input {
+    width: 100%; background: var(--bg-input);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 1.1rem 0.875rem 0.6rem 0.875rem; color: var(--text-main);
+    font-size: 0.9rem; transition: all 0.25s; font-family: inherit;
+}
+.ghost-input:focus {
+    background: var(--bg-input); border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(99,102,241,0.12); outline: none;
+}
+.ghost-input:hover:not(:focus) { border-color: rgba(99,102,241,0.3); }
+select.ghost-input { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.875rem center; padding-right: 2rem; }
+textarea.ghost-input { resize: vertical; line-height: 1.65; padding-top: 1.4rem; }
+
+/* Left panel card */
+.left-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; }
+.panel-section-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.4rem; font-weight: 600; }
+
+/* Magic Engine — intentionally dark/branded regardless of theme */
+.magic-engine {
+    background: linear-gradient(135deg, #0D1527, #111827);
+    border-radius: 16px; padding: 1.75rem;
+    border: 1px solid rgba(99,102,241,0.35);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.06);
+    position: relative; overflow: hidden; margin-bottom: 1.5rem;
+}
+.magic-mesh {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 0% 0%, rgba(99,102,241,0.2) 0%, transparent 55%),
+                radial-gradient(circle at 100% 100%, rgba(168,85,247,0.12) 0%, transparent 55%);
+    pointer-events: none;
+}
+.magic-orb {
+    position: absolute; right: 5%; top: 50%; transform: translateY(-50%);
+    width: 140px; height: 140px; border-radius: 50%;
+    background: radial-gradient(circle, var(--primary), transparent 70%);
+    filter: blur(40px); opacity: 0.2;
+    animation: orb-pulse 4s infinite alternate ease-in-out; pointer-events: none;
+}
+@keyframes orb-pulse { 0% { transform: translateY(-50%) scale(1); opacity: 0.15; } 100% { transform: translateY(-50%) scale(1.3); opacity: 0.3; } }
+
+/* Floating Dock — theme-aware */
+.action-dock {
+    position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
+    background: var(--bg-nav); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+    border: 1px solid var(--border); border-radius: 100px;
+    padding: 0.45rem 0.45rem 0.45rem 1.5rem;
+    display: flex; align-items: center; gap: 1.25rem;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.2), 0 0 0 1px rgba(99,102,241,0.1);
+    z-index: 50;
+}
+
+/* Shimmer loading */
+.shimmer-wrapper { position: relative; border-radius: 10px; overflow: hidden; }
+.shimmer-overlay {
+    position: absolute; inset: 0; background: rgba(10,15,30,0.55); backdrop-filter: blur(3px);
+    z-index: 5; display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+}
+.shimmer-active .shimmer-overlay { opacity: 1; pointer-events: auto; }
+.shimmer-active::after {
+    content: ''; position: absolute; top: 0; left: -100%; width: 50%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(99,102,241,0.12), transparent);
+    animation: shimmer 1.5s infinite; pointer-events: none; z-index: 6;
+}
+@keyframes shimmer { 100% { left: 200%; } }
+
+/* Markdown Preview — theme-aware */
+.preview-pane {
+    background: var(--bg-input); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1.5rem; min-height: 340px;
+    font-size: 0.875rem; line-height: 1.8; color: var(--text-main);
+    overflow-y: auto; max-height: 600px;
+}
+.preview-pane h2 { font-family: 'Syne', sans-serif; font-size: 1rem; color: #818CF8; border-bottom: 1px solid rgba(99,102,241,0.2); padding-bottom: 0.3rem; margin: 1.25rem 0 0.6rem; }
+.preview-pane ul, .preview-pane ol { padding-left: 1.4rem; margin: 0.4rem 0 0.75rem; }
+.preview-pane li { margin-bottom: 0.3rem; color: var(--text-muted); }
+.preview-pane p { color: var(--text-muted); margin-bottom: 0.6rem; }
+.preview-pane strong { color: var(--text-main); }
+
+/* Edit / Preview icon toggle */
+.view-toggle { display: flex; background: var(--bg-section); border: 1px solid var(--border); border-radius: 8px; padding: 3px; gap: 2px; }
+.vtab { width: 32px; height: 28px; border-radius: 6px; cursor: pointer; border: none; background: transparent; color: var(--text-muted); transition: all 0.15s; font-family: inherit; display: flex; align-items: center; justify-content: center; }
+.vtab.active { background: rgba(99,102,241,0.15); color: var(--primary); }
+
+/* JD section collapse */
+.jd-section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; cursor: pointer; user-select: none; }
+.collapse-btn { width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--border); background: var(--bg-section); display: flex; align-items: center; justify-content: center; color: var(--text-muted); transition: all 0.2s; flex-shrink: 0; cursor: pointer; }
+.collapse-btn:hover { border-color: rgba(99,102,241,0.4); color: var(--primary); }
+
+/* Spin animation */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 0.8s linear infinite; display: inline-block; }
+
+/* Salary row */
+.salary-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+
+/* AI Co-Pilot buttons */
+.brief-toggle {
+    display: flex; align-items: center; gap: 0.3rem;
+    padding: 0.3rem 0.7rem; border-radius: 6px;
+    background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.18);
+    color: #a5b4fc; font-size: 0.72rem; font-weight: 600;
+    cursor: pointer; font-family: inherit; transition: all 0.15s;
+}
+.brief-toggle:hover { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.28); }
+.brief-toggle-on { background: rgba(99,102,241,0.22) !important; border-color: rgba(99,102,241,0.45) !important; }
+
+.gen-btn {
+    width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+    padding: 0.75rem 1.5rem; border-radius: 10px; border: none; cursor: pointer;
+    background: linear-gradient(135deg, #6366F1, #818CF8);
+    color: white; font-weight: 700; font-size: 0.875rem; font-family: inherit;
+    box-shadow: 0 8px 20px rgba(99,102,241,0.4); transition: opacity 0.2s, box-shadow 0.2s;
+}
+.gen-btn:hover { box-shadow: 0 10px 28px rgba(99,102,241,0.55); opacity: 0.95; }
+.gen-btn-loading { opacity: 0.65 !important; cursor: not-allowed !important; box-shadow: none !important; }
+</style>
+
+<!-- ── Header ─────────────────────────────────────────────────── -->
+<div style="border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 1.25rem; margin-bottom: 2rem;">
+    <a href="{% url 'hiring:job_list' %}" style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.75rem; transition: color 0.2s;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--text-muted)'">
+        <i data-lucide="arrow-left" style="width: 14px;"></i> Exit Studio
+    </a>
+    <div style="display: flex; align-items: center; gap: 0.875rem;">
+        <div style="width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg, var(--primary), #A855F7); display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(99,102,241,0.35); flex-shrink: 0;">
+            <i data-lucide="pen-tool" style="color: white; width: 18px;"></i>
+        </div>
+        <div>
+            <h1 style="font-size: 1.75rem; letter-spacing: -0.04em;">Job Design Studio</h1>
+            <p style="font-size: 0.8rem; color: var(--text-muted);">{{ action }} a job posting {% if mode == 'ai' %}with AI assistance{% else %}manually{% endif %}</p>
+        </div>
+    </div>
+</div>
+
+{% if form.errors %}
+<div style="background: rgba(244,63,94,0.1); border: 1px solid rgba(244,63,94,0.3); border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; display: flex; align-items: flex-start; gap: 0.75rem;">
+    <i data-lucide="alert-circle" style="color: #FB7185; width: 18px; flex-shrink: 0; margin-top: 0.1rem;"></i>
+    <div>
+        <div style="font-size: 0.875rem; font-weight: 600; color: #FB7185; margin-bottom: 0.4rem;">Please fix the following errors:</div>
+        <ul style="margin: 0; padding-left: 1.25rem; font-size: 0.82rem; color: var(--text-muted); line-height: 1.7;">
+        {% for field in form %}
+            {% if field.errors %}
+            {% for error in field.errors %}
+            <li>{% if field.name != '__all__' %}<strong>{{ field.label }}:</strong> {% endif %}{{ error }}</li>
+            {% endfor %}
+            {% endif %}
+        {% endfor %}
+        {% for error in form.non_field_errors %}
+        <li>{{ error }}</li>
+        {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endif %}
+{% if messages %}
+{% for msg in messages %}
+<div style="background: {% if msg.tags == 'error' %}rgba(244,63,94,0.1){% else %}rgba(16,185,129,0.1){% endif %}; border: 1px solid {% if msg.tags == 'error' %}rgba(244,63,94,0.3){% else %}rgba(16,185,129,0.3){% endif %}; border-radius: 10px; padding: 0.875rem 1.25rem; margin-bottom: 1rem; font-size: 0.875rem; color: {% if msg.tags == 'error' %}#FB7185{% else %}#34D399{% endif %};">
+    {{ msg }}
+</div>
+{% endfor %}
+{% endif %}
+
+<form method="POST" id="job-form" x-data="jdStudio()">
+    {% csrf_token %}
+    <div class="studio-layout">
+
+        <!-- ── Left Column: Structural Data ────────────────────── -->
+        <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+
+            <!-- Core Structure -->
+            <div class="left-panel">
+                <div class="panel-section-title">
+                    <i data-lucide="database" style="width: 13px;"></i> Core Structure
+                </div>
+
+                <div class="ghost-group">
+                    <label class="ghost-label">Job Title *</label>
+                    {{ form.title }}
+                </div>
+                <div class="ghost-group">
+                    <label class="ghost-label">Department</label>
+                    {{ form.department }}
+                </div>
+                <div class="ghost-group">
+                    <label class="ghost-label">Location</label>
+                    {{ form.location }}
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                    <div class="ghost-group" style="margin-bottom: 0;">
+                        <label class="ghost-label">Type</label>
+                        {{ form.work_type }}
+                    </div>
+                    <div class="ghost-group" style="margin-bottom: 0;">
+                        <label class="ghost-label">Experience</label>
+                        {{ form.experience_required }}
+                    </div>
+                </div>
+
+                <div class="ghost-group" style="margin-top: 1.5rem;">
+                    <label class="ghost-label" style="display:flex; justify-content:space-between; align-items:center;">
+                        <span>Key Skills (CSV)</span>
+                        <button type="button" @click="suggestSkills()" :disabled="skillsLoading || !document.getElementById('{{ form.title.id_for_label }}')?.value"
+                            style="background:rgba(99,102,241,0.1); border:1px solid rgba(99,102,241,0.3); color:var(--primary); border-radius:6px; padding:3px 9px; font-size:0.68rem; font-weight:700; cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; gap:0.3rem; letter-spacing:0.04em;">
+                            <i data-lucide="sparkles" style="width:11px;"></i>
+                            <span x-show="!skillsLoading">Suggest skills</span>
+                            <span x-show="skillsLoading" x-cloak class="ai-pulse">Thinking…</span>
+                        </button>
+                    </label>
+                    {{ form.skills_input }}
+                    <div x-show="skillSuggestions.length > 0" x-cloak style="margin-top:0.5rem; padding:0.6rem 0.75rem; background:rgba(99,102,241,0.05); border:1px dashed rgba(99,102,241,0.3); border-radius:8px;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.5rem;">
+                            <span style="font-size:0.65rem; font-weight:700; color:var(--primary); letter-spacing:0.06em; text-transform:uppercase; display:inline-flex; align-items:center; gap:0.3rem;">
+                                <i data-lucide="sparkles" style="width:11px;"></i> AI suggestions · click to add
+                            </span>
+                            <button type="button" @click="skillSuggestions = []" style="background:transparent; border:none; color:var(--text-muted); cursor:pointer; font-size:0.7rem; font-family:inherit;">Dismiss all</button>
+                        </div>
+                        <div style="display:flex; flex-wrap:wrap; gap:0.4rem;">
+                            <template x-for="s in skillSuggestions" :key="s">
+                                <button type="button" @click="addSkill(s)"
+                                    style="background:rgba(99,102,241,0.12); color:var(--text-main); border:1px solid rgba(99,102,241,0.35); border-radius:100px; padding:4px 10px; font-size:0.72rem; cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; gap:0.3rem;">
+                                    <i data-lucide="plus" style="width:10px;"></i> <span x-text="s"></span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+                    <div x-show="skillsWarning" x-cloak style="margin-top:0.4rem; padding:0.35rem 0.6rem; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25); border-radius:6px; font-size:0.7rem; color:#FCD34D;" x-text="skillsWarning"></div>
+                </div>
+            </div>
+
+            <!-- Compensation -->
+            <div class="left-panel">
+                <div class="panel-section-title">
+                    <i data-lucide="indian-rupee" style="width: 13px;"></i> Compensation
+                </div>
+                <div class="salary-row">
+                    <div class="ghost-group" style="margin-bottom: 0;">
+                        <label class="ghost-label">Min (₹ LPA)</label>
+                        {{ form.salary_min }}
+                    </div>
+                    <div class="ghost-group" style="margin-bottom: 0;">
+                        <label class="ghost-label">Max (₹ LPA)</label>
+                        {{ form.salary_max }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Publishing Hub -->
+            <div class="left-panel">
+                <div class="panel-section-title">
+                    <i data-lucide="globe" style="width: 13px;"></i> Publishing Hub
+                </div>
+                <div class="ghost-group">
+                    <label class="ghost-label">Status</label>
+                    {{ form.status }}
+                </div>
+                <div class="ghost-group" style="margin-bottom: 0;">
+                    <label class="ghost-label">Deadline</label>
+                    {{ form.application_deadline }}
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ── Right Column: AI Engine + Content ───────────────── -->
+        <div style="display: flex; flex-direction: column; min-width: 0;">
+
+            {% if mode == 'ai' %}
+            <!-- Magic Engine -->
+            <div class="magic-engine">
+                <div class="magic-mesh"></div>
+                <div class="magic-orb"></div>
+                <div style="position: relative; z-index: 10; width: 100%;">
+                    <!-- Header row -->
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+                        <div style="display:flex; align-items:center; gap:0.5rem;">
+                            <i data-lucide="sparkles" style="color:#a5b4fc; width:16px;"></i>
+                            <span style="font-size:1.05rem; font-weight:700; font-family:'Syne',sans-serif; color:white;">AI Co-Pilot</span>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:0.5rem;">
+                            <span style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); padding:0.25rem 0.6rem; border-radius:6px; font-size:0.7rem; font-weight:700; color:white; display:flex; align-items:center; gap:0.3rem;">
+                                <i data-lucide="zap" style="width:10px; color:#FCD34D;"></i> 5 Tokens
+                            </span>
+                            <!-- Add brief toggle — all styles via CSS class -->
+                            <button type="button" @click="briefOpen = !briefOpen" class="brief-toggle" :class="briefOpen ? 'brief-toggle-on' : ''">
+                                <i data-lucide="pencil-line" style="width:11px; flex-shrink:0;"></i>
+                                <span x-text="briefOpen ? 'Hide brief' : 'Add brief'"></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Context input — collapsible -->
+                    <div x-show="briefOpen" x-transition style="margin-bottom:1rem;">
+                        <textarea
+                            id="ai-context-input"
+                            rows="3"
+                            placeholder="e.g. We're building an internal AI agent that automates client reporting. The person will own the LangGraph pipeline end-to-end and work closely with the data team. We prefer someone with startup experience who can move fast independently."
+                            style="width:100%; background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.18); border-radius:10px; padding:0.75rem 1rem; color:white; font-size:0.82rem; font-family:inherit; line-height:1.55; resize:vertical; outline:none; box-sizing:border-box;"
+                            onfocus="this.style.borderColor='rgba(165,180,252,0.55)'" onblur="this.style.borderColor='rgba(255,255,255,0.18)'"
+                        ></textarea>
+                        <p style="font-size:0.7rem; color:#94a3b8; margin:0.35rem 0 0; line-height:1.4;">The more context you add, the more tailored the JD will be.</p>
+                    </div>
+
+                    <!-- Generate button -->
+                    <button type="button" @click="generateJD()" :disabled="generating" class="gen-btn" :class="generating ? 'gen-btn-loading' : ''">
+                        <span x-show="!generating" style="display:flex;align-items:center;gap:0.4rem;">
+                            <i data-lucide="wand-2" style="width:15px;"></i> Generate JD
+                        </span>
+                        <span x-show="generating" style="display:flex;align-items:center;gap:0.4rem;">
+                            <i data-lucide="loader-2" class="spin" style="width:15px;"></i> Synthesizing…
+                        </span>
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Description Section with Preview Toggle -->
+            <div>
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+                    <span class="panel-section-title" style="margin-bottom: 0;">
+                        <i data-lucide="align-left" style="width: 13px;"></i> Job Description
+                    </span>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <span style="font-size: 0.7rem; color: var(--text-muted);" x-text="charCount + ' chars'"></span>
+                        <div class="view-toggle">
+                            <button type="button" class="vtab" :class="!preview && 'active'" @click="preview = false" title="Edit">
+                                <i data-lucide="edit-3" style="width: 13px;"></i>
+                            </button>
+                            <button type="button" class="vtab" :class="preview && 'active'" @click="preview = true" title="Preview">
+                                <i data-lucide="eye" style="width: 13px;"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI-generated banner -->
+                <div x-show="jdAiGenerated" x-cloak style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; padding:0.55rem 0.9rem; background:rgba(99,102,241,0.08); border:1px dashed rgba(99,102,241,0.4); border-radius:8px; margin-bottom:0.6rem; font-size:0.78rem;">
+                    <div style="display:flex; align-items:center; gap:0.5rem; color:var(--text-main);">
+                        <i data-lucide="sparkles" style="width:13px; color:var(--primary);"></i>
+                        <span><strong>This JD was generated by AI.</strong> Review and edit before saving — your changes overwrite the AI draft.</span>
+                    </div>
+                    <button type="button" @click="jdAiGenerated = false" style="background:transparent; border:none; color:var(--text-muted); cursor:pointer; padding:2px 6px; font-family:inherit; font-size:0.72rem;">Dismiss</button>
+                </div>
+
+                <!-- Editor -->
+                <div class="shimmer-wrapper" :class="generating && 'shimmer-active'" x-show="!preview">
+                    <div class="shimmer-overlay">
+                        <div style="display: flex; flex-direction: column; align-items: center; gap: 0.5rem;">
+                            <i data-lucide="cpu" class="spin" style="width: 22px; color: var(--primary);"></i>
+                            <span style="font-size: 0.78rem; font-weight: 700; color: white; letter-spacing: 0.06em;">AI WRITING…</span>
+                        </div>
+                    </div>
+                    <label class="ghost-label" style="z-index: 3;" for="{{ form.description.id_for_label }}">Markdown Draft</label>
+                    <textarea
+                        id="{{ form.description.id_for_label }}"
+                        name="{{ form.description.html_name }}"
+                        class="ghost-input"
+                        style="min-height: 420px; font-family: 'Menlo','Monaco','Courier New',monospace; font-size: 0.875rem; line-height: 1.65;"
+                        @input="charCount = $event.target.value.length; renderPreview($event.target.value)"
+                        x-ref="descEditor"
+                    >{{ form.description.value }}</textarea>
+                </div>
+
+                <!-- Preview Pane -->
+                <div class="preview-pane" x-show="preview" x-html="previewHtml" style="display:none; min-height: 420px;"></div>
+            </div>
+
+            <!-- Hidden fields -->
+            <div style="display: none;">
+                {{ form.responsibilities }}
+                {{ form.requirements }}
+                {{ form.nice_to_have }}
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ── Action Dock ────────────────────────────────────────── -->
+    <div class="action-dock">
+        <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500; display: flex; align-items: center; gap: 0.5rem;">
+            <span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #34D399; box-shadow: 0 0 8px #34D399;"></span>
+            {{ action }} Mode
+        </div>
+        <div style="width: 1px; height: 22px; background: rgba(255,255,255,0.1);"></div>
+        <a href="{% url 'hiring:job_list' %}" style="color: var(--text-muted); font-size: 0.875rem; font-weight: 500; transition: color 0.2s;" onmouseover="this.style.color='white'" onmouseout="this.style.color='var(--text-muted)'">Cancel</a>
+        <button type="submit" class="btn btn-primary" style="padding: 0.65rem 1.75rem; border-radius: 100px; font-size: 0.875rem; box-shadow: 0 8px 20px rgba(99,102,241,0.4);">
+            <i data-lucide="check" style="width: 15px;"></i> Save & Publish
+        </button>
+    </div>
+</form>
+
+{% block head %}
+{% load static %}
+<!-- Marked.js for markdown rendering -->
+<script src="{% static 'js/marked.min.js' %}"></script>
+<style>
+.ai-pulse { animation: aiPulse 1.4s ease-in-out infinite; }
+@keyframes aiPulse { 0%,100% { opacity:1; } 50% { opacity:0.55; } }
+[x-cloak] { display:none !important; }
+</style>
+{% endblock %}
+
+<script>
+function jdStudio() {
+    return {
+        generating: false,
+        preview: false,
+        previewHtml: '',
+        charCount: 0,
+        briefOpen: false,
+        skillsLoading: false,
+        skillSuggestions: [],
+        skillsWarning: '',
+        jdAiGenerated: false,
+
+        async suggestSkills() {
+            const titleEl = document.getElementById('{{ form.title.id_for_label }}');
+            const deptEl  = document.getElementById('{{ form.department.id_for_label }}');
+            const expEl   = document.getElementById('{{ form.experience_required.id_for_label }}');
+            const title = titleEl?.value?.trim() || '';
+            if (!title) {
+                this.skillsWarning = 'Fill in the Job Title first so AI knows what to suggest.';
+                return;
+            }
+            this.skillsWarning = '';
+            this.skillsLoading = true;
+            try {
+                const fd = new FormData();
+                fd.append('title', title);
+                fd.append('department', deptEl?.value || '');
+                fd.append('experience', expEl?.value || '');
+                fd.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+                const r = await fetch("{% url 'hiring:api_suggest_skills' %}", { method:'POST', body: fd, credentials:'same-origin' });
+                const d = await r.json();
+                if (d.warning) this.skillsWarning = d.warning;
+                const skillsField = document.getElementById('{{ form.skills_input.id_for_label }}');
+                const current = new Set((skillsField?.value || '').split(',').map(s => s.trim()).filter(Boolean).map(s => s.toLowerCase()));
+                // Hide suggestions that are already in the field
+                this.skillSuggestions = (d.skills || []).filter(s => !current.has(s.toLowerCase()));
+                this.$nextTick(() => lucide.createIcons());
+            } catch (e) {
+                this.skillsWarning = 'AI suggestion failed. Try again in a moment.';
+            } finally {
+                this.skillsLoading = false;
+            }
+        },
+
+        addSkill(skill) {
+            const field = document.getElementById('{{ form.skills_input.id_for_label }}');
+            if (!field) return;
+            const existing = field.value.split(',').map(s => s.trim()).filter(Boolean);
+            if (!existing.map(s => s.toLowerCase()).includes(skill.toLowerCase())) {
+                existing.push(skill);
+                field.value = existing.join(', ');
+            }
+            this.skillSuggestions = this.skillSuggestions.filter(s => s !== skill);
+        },
+
+        init() {
+            const ta = this.$refs.descEditor;
+            if (ta) {
+                this.charCount = ta.value.length;
+                this.renderPreview(ta.value);
+
+                // Set placeholder for new jobs
+                const rawVal = ta.value.trim();
+                if ((!rawVal || rawVal === 'None') && '{{ action }}' === 'Create') {
+                    ta.value = '';
+                    ta.value = [
+                        "## About the Role",
+                        "We are looking for a passionate and skilled [Job Title] to join our [Department] team. In this role, you will [primary objective — e.g. 'own end-to-end product development'], working closely with [cross-functional teams] to deliver [key outcome]. This is a great opportunity for someone who thrives in a fast-paced environment and wants to make a real impact.",
+                        "",
+                        "## Key Responsibilities",
+                        "- Own and drive [primary area] from ideation through delivery, ensuring quality and speed",
+                        "- Collaborate with [Product / Engineering / Design / other teams] to [shared goal]",
+                        "- [Action verb] the [system, process, or product] to achieve [measurable outcome]",
+                        "- Analyze data, gather user feedback, and iterate continuously to improve [core metric]",
+                        "- Mentor junior team members and contribute to a culture of learning and ownership",
+                        "",
+                        "## Requirements",
+                        "- [X]+ years of hands-on experience in [core domain or discipline]",
+                        "- Strong command of [primary skill] and proficiency in [secondary skill]",
+                        "- Demonstrated ability to [key capability — e.g. 'manage stakeholders', 'build scalable systems']",
+                        "- Excellent written and verbal communication skills",
+                        "- Bachelor's degree in [relevant field] or equivalent practical experience",
+                        "",
+                        "## Nice to Have",
+                        "- Prior experience with [specific technology, methodology, or domain]",
+                        "- Exposure to [related area or complementary tool]",
+                        "- Background in a high-growth startup or product-led company",
+                        "",
+                        "## What We Offer",
+                        "- Competitive CTC: ₹[X] – ₹[Y] LPA",
+                        "- [Remote / Hybrid / On-site] work flexibility",
+                        "- Health insurance (self + family) and wellness benefits",
+                        "- Annual learning & development budget",
+                        "- Transparent, inclusive, and high-ownership culture",
+                    ].join("\n");
+                    this.charCount = ta.value.length;
+                    this.renderPreview(ta.value);
+                }
+            }
+        },
+
+        renderPreview(md) {
+            if (typeof marked !== 'undefined') {
+                this.previewHtml = marked.parse(md || '');
+            }
+        },
+
+        showToast(msg, type) {
+            const isSuccess = type === 'success';
+            const icon = isSuccess ? '✓' : '✕';
+            const colors = isSuccess
+                ? 'background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.35);color:#34D399;'
+                : 'background:rgba(244,63,94,0.12);border:1px solid rgba(244,63,94,0.35);color:#FB7185;';
+            const toast = document.createElement('div');
+            toast.style.cssText = `position:fixed;top:1.25rem;left:50%;transform:translateX(-50%) translateY(-80px);z-index:9999;display:inline-flex;align-items:center;gap:0.5rem;padding:0.55rem 1.1rem;border-radius:100px;font-size:0.8rem;font-weight:600;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,0.35);transition:transform 0.3s cubic-bezier(.34,1.56,.64,1),opacity 0.3s;opacity:0;${colors}`;
+            toast.innerHTML = `<span style="font-size:0.9rem;font-weight:700;">${icon}</span> ${msg}`;
+            document.body.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.style.transform = 'translateX(-50%) translateY(0)';
+                toast.style.opacity = '1';
+            });
+            setTimeout(() => {
+                toast.style.transform = 'translateX(-50%) translateY(-80px)';
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 350);
+            }, 3000);
+        },
+
+        async generateJD() {
+            const titleEl = document.getElementById('{{ form.title.id_for_label }}');
+            if (!titleEl?.value.trim()) {
+                this.showToast('Please fill in the Job Title first.', 'error');
+                titleEl?.focus();
+                return;
+            }
+            this.generating = true;
+            this.preview = false;
+
+            const payload = {
+                title: titleEl.value,
+                department: document.getElementById('{{ form.department.id_for_label }}')?.value || '',
+                experience: document.getElementById('{{ form.experience_required.id_for_label }}')?.value || '',
+                skills: (document.getElementById('{{ form.skills_input.id_for_label }}')?.value || '').split(',').map(s => s.trim()).filter(Boolean),
+                work_type: document.getElementById('{{ form.work_type.id_for_label }}')?.value || '',
+                context: document.getElementById('ai-context-input')?.value.trim() || '',
+            };
+
+            try {
+                const res = await fetch("{% url 'hiring:generate_jd' %}", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+                    body: JSON.stringify(payload),
+                });
+                const result = await res.json();
+
+                if (result.success) {
+                    const d = result.data;
+                    let md = '';
+                    if (d.description) md += `## Overview\n${d.description}\n\n`;
+                    if (d.responsibilities) md += `## Responsibilities\n${d.responsibilities}\n\n`;
+                    if (d.requirements) md += `## Requirements\n${d.requirements}\n\n`;
+                    if (d.nice_to_have) md += `## Nice to Have\n${d.nice_to_have}\n`;
+
+                    const ta = this.$refs.descEditor;
+                    if (ta) { ta.value = md; }
+                    this.charCount = md.length;
+                    this.renderPreview(md);
+                    this.preview = true;
+                    this.jdAiGenerated = true;
+                    this.showToast('JD generated — review or edit, then save.', 'success');
+                } else {
+                    this.showToast('Generation failed: ' + (result.error || 'Unknown error'), 'error');
+                }
+            } catch (err) {
+                this.showToast('Network error — please try again.', 'error');
+            } finally {
+                this.generating = false;
+                lucide.createIcons();
+            }
+        }
+    }
+}
+</script>
+
+<!-- Apply ghost-input class to all form widgets rendered by Django -->
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.form-input').forEach(el => {
+        el.classList.add('ghost-input');
+        el.classList.remove('form-input');
+    });
+    // Sync charCount on load in case Alpine hasn't fired yet
+});
+</script>
+{% endblock %}

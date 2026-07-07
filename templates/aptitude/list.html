@@ -1,0 +1,100 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Aptitude Tests — Hiretalent{% endblock %}
+
+{% block head %}
+<style>
+.test-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; transition: border-color 0.15s, transform 0.15s; }
+.test-card:hover { border-color: rgba(99,102,241,0.4); transform: translateY(-1px); }
+.diff-pill { font-size: 0.6rem; font-weight: 700; padding: 2px 7px; border-radius: 4px; letter-spacing: 0.05em; text-transform: uppercase; }
+.locked-banner { background: rgba(245,158,11,0.06); border: 1px solid rgba(245,158,11,0.25); border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.875rem; }
+</style>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header" style="margin-bottom: 1.5rem;">
+    <div>
+        <h1>Aptitude Tests</h1>
+        <p>Custom skill assessments with AI proctoring</p>
+    </div>
+    {% if can_manage %}
+    <div style="display:flex;gap:0.5rem;">
+        <a href="{% url 'aptitude:assignment_list' %}" class="btn btn-outline" style="padding:0.6rem 1.25rem; font-size:0.85rem;">
+            <i data-lucide="inbox" style="width:14px;"></i> All Assignments
+        </a>
+        <a href="{% url 'aptitude:create' %}" class="btn btn-primary" style="padding:0.6rem 1.25rem; font-size:0.85rem;">
+            <i data-lucide="plus" style="width:14px;"></i> New Test
+        </a>
+    </div>
+    {% else %}
+    <a href="{% url 'aptitude:assignment_list' %}" class="btn btn-outline" style="padding:0.6rem 1.25rem; font-size:0.85rem;">
+        <i data-lucide="inbox" style="width:14px;"></i> Assignments
+    </a>
+    {% endif %}
+</div>
+
+{% if not can_manage %}
+<div class="locked-banner">
+    <i data-lucide="info" style="width:18px;color:#FCD34D;"></i>
+    <div style="font-size:0.85rem;">
+        <strong>Read-only access.</strong> You can send existing tests to candidates. Ask your org admin to grant test-creation permission from the Team page.
+    </div>
+</div>
+{% endif %}
+
+<div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem;">
+    {% for test in tests %}
+    <div class="test-card">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.875rem;">
+            <h3 style="font-size:1rem; font-weight:700; margin:0; line-height:1.35; flex:1;">{{ test.title }}</h3>
+            <span class="diff-pill" style="
+                {% if test.difficulty == 'EASY' %}background:rgba(16,185,129,0.15);color:#34D399;
+                {% elif test.difficulty == 'HARD' %}background:rgba(244,63,94,0.15);color:#FB7185;
+                {% else %}background:rgba(245,158,11,0.15);color:#FCD34D;{% endif %}">{{ test.difficulty }}</span>
+        </div>
+        <p style="font-size:0.78rem; color:var(--text-muted); margin:0 0 1rem; line-height:1.5; min-height:32px;">{{ test.description|truncatechars:90|default:"No description." }}</p>
+
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:0.5rem; margin-bottom:1rem; padding:0.75rem; background:var(--bg-input); border-radius:8px;">
+            <div style="text-align:center;">
+                <div style="font-size:0.95rem; font-weight:700;">{{ test.question_count }}</div>
+                <div style="font-size:0.6rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">Questions</div>
+            </div>
+            <div style="text-align:center;">
+                <div style="font-size:0.95rem; font-weight:700;">{{ test.duration_minutes }}m</div>
+                <div style="font-size:0.6rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">Duration</div>
+            </div>
+            <div style="text-align:center;">
+                <div style="font-size:0.95rem; font-weight:700;">{{ test.assignment_count }}</div>
+                <div style="font-size:0.6rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">Sent</div>
+            </div>
+        </div>
+
+        <div style="display:flex; gap:0.5rem;">
+            <a href="{% url 'aptitude:test_detail' test.pk %}" class="btn btn-outline" style="flex:1; font-size:0.78rem; padding:0.5rem; justify-content:center; display:flex; align-items:center; gap:0.3rem;">
+                <i data-lucide="bar-chart-3" style="width:12px;"></i> Results
+            </a>
+            <a href="{% url 'aptitude:send' test.pk %}" class="btn btn-primary" style="flex:1; font-size:0.78rem; padding:0.5rem; justify-content:center; display:flex; align-items:center; gap:0.3rem;">
+                <i data-lucide="send" style="width:12px;"></i> Send
+            </a>
+            {% if can_manage %}
+            <a href="{% url 'aptitude:edit' test.pk %}" class="btn btn-outline" style="font-size:0.78rem; padding:0.5rem 0.6rem;" title="Edit">
+                <i data-lucide="edit-3" style="width:12px;"></i>
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    {% empty %}
+    <div style="grid-column: 1/-1; background: var(--bg-card); border: 1px dashed var(--border); border-radius:14px; padding: 3rem 2rem; text-align:center;">
+        <div style="width:56px;height:56px;border-radius:14px;background:rgba(99,102,241,0.12);display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
+            <i data-lucide="clipboard-list" style="width:26px;color:var(--primary);"></i>
+        </div>
+        <h3 style="font-size:1.125rem; margin-bottom:0.5rem;">No aptitude tests yet</h3>
+        <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1.5rem;">{% if can_manage %}Build your first test with multiple-choice and text questions, then send it to candidates.{% else %}No tests have been created. Ask your org admin to set one up.{% endif %}</p>
+        {% if can_manage %}
+        <a href="{% url 'aptitude:create' %}" class="btn btn-primary" style="font-size:0.875rem;padding:0.6rem 1.25rem;">
+            <i data-lucide="plus" style="width:14px;"></i> Create First Test
+        </a>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

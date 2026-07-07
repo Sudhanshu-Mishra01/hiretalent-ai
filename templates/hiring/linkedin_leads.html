@@ -1,0 +1,252 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}LinkedIn Lead Extraction — Hiretalent{% endblock %}
+
+{% block dashboard_content %}
+<div x-data="leadExtractor()" x-init="init()">
+
+<!-- Header -->
+<div class="page-header" style="margin-bottom: 1.5rem;">
+    <div>
+        <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.25rem;">
+            <div style="width: 36px; height: 36px; background: linear-gradient(135deg, #F97316, #FB923C); border-radius: 10px; display: flex; align-items: center; justify-content: center;">
+                <i data-lucide="linkedin" style="width: 18px; color: white;"></i>
+            </div>
+            <h1 style="font-size: 1.6rem; margin: 0;">LinkedIn Lead Extraction</h1>
+            <span class="badge" style="background: rgba(249,115,22,0.15); color: #FB923C; border: 1px solid rgba(249,115,22,0.3); font-size: 0.65rem; padding: 0.2rem 0.5rem;">ADD-ON · 3 tokens/lead</span>
+        </div>
+        <p style="color: var(--text-muted); margin: 0; font-size: 0.875rem;">Paste LinkedIn profile text → AI extracts structured candidate data.</p>
+    </div>
+    <button @click="showForm = true" class="btn btn-primary" style="gap: 0.4rem;">
+        <i data-lucide="plus" style="width: 15px;"></i> Extract New Lead
+    </button>
+</div>
+
+<!-- Stats Row -->
+<div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.5rem;">
+    <div class="kpi-card violet">
+        <div class="kpi-icon" style="background: rgba(99,102,241,0.12);">
+            <i data-lucide="users" style="color: #818CF8; width: 18px;"></i>
+        </div>
+        <div class="kpi-value text-gradient">{{ stats.total }}</div>
+        <div class="kpi-label">Total Leads</div>
+    </div>
+    <div class="kpi-card green">
+        <div class="kpi-icon" style="background: rgba(16,185,129,0.12);">
+            <i data-lucide="check-circle" style="color: #34D399; width: 18px;"></i>
+        </div>
+        <div class="kpi-value" style="color: #34D399;">{{ stats.extracted }}</div>
+        <div class="kpi-label">Extracted</div>
+    </div>
+    <div class="kpi-card amber">
+        <div class="kpi-icon" style="background: rgba(245,158,11,0.12);">
+            <i data-lucide="clock" style="color: #FCD34D; width: 18px;"></i>
+        </div>
+        <div class="kpi-value" style="color: #FCD34D;">{{ stats.pending }}</div>
+        <div class="kpi-label">Pending</div>
+    </div>
+    <div class="kpi-card rose">
+        <div class="kpi-icon" style="background: rgba(244,63,94,0.12);">
+            <i data-lucide="x-circle" style="color: #FB7185; width: 18px;"></i>
+        </div>
+        <div class="kpi-value" style="color: #FB7185;">{{ stats.failed }}</div>
+        <div class="kpi-label">Failed</div>
+    </div>
+</div>
+
+<!-- Filter Tabs -->
+<div style="display: flex; gap: 0.5rem; margin-bottom: 1.25rem;">
+    <a href="{% url 'hiring:linkedin_leads' %}" class="filter-tab {% if not status_filter %}active{% endif %}">All ({{ stats.total }})</a>
+    <a href="?status=EXTRACTED" class="filter-tab {% if status_filter == 'EXTRACTED' %}active{% endif %}">Extracted ({{ stats.extracted }})</a>
+    <a href="?status=PENDING" class="filter-tab {% if status_filter == 'PENDING' %}active{% endif %}">Pending ({{ stats.pending }})</a>
+    <a href="?status=FAILED" class="filter-tab {% if status_filter == 'FAILED' %}active{% endif %}">Failed ({{ stats.failed }})</a>
+</div>
+
+<!-- Leads Table -->
+<div class="section-card">
+    {% if leads %}
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+                <tr style="border-bottom: 1px solid var(--border);">
+                    <th style="padding: 0.75rem 1rem; color: var(--text-muted); font-weight: 500; font-size: 0.8rem; text-align: left;">Candidate</th>
+                    <th style="padding: 0.75rem 1rem; color: var(--text-muted); font-weight: 500; font-size: 0.8rem; text-align: left;">Title / Company</th>
+                    <th style="padding: 0.75rem 1rem; color: var(--text-muted); font-weight: 500; font-size: 0.8rem; text-align: left;">Skills</th>
+                    <th style="padding: 0.75rem 1rem; color: var(--text-muted); font-weight: 500; font-size: 0.8rem; text-align: left;">Target Job</th>
+                    <th style="padding: 0.75rem 1rem; color: var(--text-muted); font-weight: 500; font-size: 0.8rem; text-align: left;">Status</th>
+                    <th style="padding: 0.75rem 1rem; color: var(--text-muted); font-weight: 500; font-size: 0.8rem; text-align: left;">Date</th>
+                    <th style="padding: 0.75rem 0.5rem; color: var(--text-muted); font-weight: 500; font-size: 0.8rem;"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for lead in leads %}
+                <tr class="list-item-hover" style="border-bottom: 1px solid rgba(255,255,255,0.04);">
+                    <td style="padding: 0.75rem 1rem;">
+                        <div style="display: flex; align-items: center; gap: 0.625rem;">
+                            <div class="avatar" style="background: linear-gradient(135deg, #F97316, #FB923C); width: 34px; height: 34px; font-size: 0.75rem; flex-shrink: 0;">
+                                {{ lead.name|first|upper|default:"?" }}
+                            </div>
+                            <div>
+                                <div style="font-weight: 600; font-size: 0.875rem;">{{ lead.name|default:"Unknown" }}</div>
+                                {% if lead.email %}<div style="font-size: 0.72rem; color: var(--text-muted);">{{ lead.email }}</div>{% endif %}
+                                {% if lead.location %}<div style="font-size: 0.72rem; color: var(--text-muted);">{{ lead.location }}</div>{% endif %}
+                            </div>
+                        </div>
+                    </td>
+                    <td style="padding: 0.75rem 1rem;">
+                        <div style="font-size: 0.8rem; font-weight: 500;">{{ lead.title|default:"—" }}</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">{{ lead.company|default:"" }}</div>
+                        {% if lead.experience_years %}<div style="font-size: 0.7rem; color: var(--text-muted);">{{ lead.experience_years }} yrs exp</div>{% endif %}
+                    </td>
+                    <td style="padding: 0.75rem 1rem; max-width: 200px;">
+                        <div style="display: flex; flex-wrap: wrap; gap: 0.25rem;">
+                            {% for skill in lead.skills|slice:":4" %}
+                            <span style="background: rgba(249,115,22,0.1); color: #FB923C; border: 1px solid rgba(249,115,22,0.2); border-radius: 4px; padding: 0.1rem 0.4rem; font-size: 0.65rem; white-space: nowrap;">{{ skill }}</span>
+                            {% endfor %}
+                            {% if lead.skills|length > 4 %}<span style="font-size: 0.65rem; color: var(--text-muted);">+{{ lead.skills|length|add:"-4" }}</span>{% endif %}
+                        </div>
+                    </td>
+                    <td style="padding: 0.75rem 1rem;">
+                        {% if lead.target_job %}
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">{{ lead.target_job.title }}</span>
+                        {% else %}
+                        <span style="color: var(--text-muted); font-size: 0.75rem;">—</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding: 0.75rem 1rem;">
+                        <span class="badge {% if lead.status == 'EXTRACTED' %}badge-green{% elif lead.status == 'PENDING' %}badge-amber{% else %}badge-rose{% endif %}" style="font-size: 0.7rem;">
+                            {{ lead.status|lower }}
+                        </span>
+                    </td>
+                    <td style="padding: 0.75rem 1rem; color: var(--text-muted); font-size: 0.75rem; white-space: nowrap;">
+                        {{ lead.created_at|date:"M d, Y" }}
+                    </td>
+                    <td style="padding: 0.75rem 0.5rem; text-align: right;">
+                        <div style="display: flex; align-items: center; gap: 0.5rem; justify-content: flex-end;">
+                            <a href="{% url 'hiring:linkedin_lead_detail' lead.pk %}" style="display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; background: rgba(99,102,241,0.1); color: var(--primary); text-decoration: none;">
+                                <i data-lucide="eye" style="width: 13px;"></i>
+                            </a>
+                            <form method="post" action="{% url 'hiring:delete_linkedin_lead' lead.pk %}" onsubmit="return confirm('Delete this lead?')">
+                                {% csrf_token %}
+                                <button type="submit" style="display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; background: rgba(244,63,94,0.1); color: #FB7185; border: none; cursor: pointer;">
+                                    <i data-lucide="trash-2" style="width: 13px;"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div style="padding: 4rem 2rem; text-align: center;">
+        <div style="width: 60px; height: 60px; background: rgba(249,115,22,0.1); border-radius: 16px; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem;">
+            <i data-lucide="linkedin" style="width: 28px; color: #F97316;"></i>
+        </div>
+        <h3 style="font-size: 1.1rem; margin-bottom: 0.5rem;">No leads extracted yet</h3>
+        <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1.5rem; max-width: 380px; margin-left: auto; margin-right: auto;">Paste LinkedIn profile text and let AI extract structured candidate information automatically.</p>
+        <button @click="showForm = true" class="btn btn-primary">Extract Your First Lead</button>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Extract Lead Modal -->
+<div x-show="showForm" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" style="display: none; position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); overflow-y: auto;" @click.self="showForm = false">
+    <div style="min-height: 100%; display: flex; align-items: flex-start; justify-content: center; padding: 3rem 1rem;">
+        <div @click.stop style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; width: 100%; max-width: 640px; overflow: hidden; box-shadow: 0 24px 80px rgba(0,0,0,0.5);">
+            <!-- Modal Header -->
+            <div style="padding: 1.5rem 1.75rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <div style="width: 36px; height: 36px; background: linear-gradient(135deg, #F97316, #FB923C); border-radius: 10px; display: flex; align-items: center; justify-content: center;">
+                        <i data-lucide="linkedin" style="width: 18px; color: white;"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight: 700; font-size: 1rem;">Extract LinkedIn Lead</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">3 tokens will be charged</div>
+                    </div>
+                </div>
+                <button @click="showForm = false" style="background: none; border: none; color: var(--text-muted); cursor: pointer; width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                    <i data-lucide="x" style="width: 18px;"></i>
+                </button>
+            </div>
+            <!-- Modal Body -->
+            <form method="post" action="{% url 'hiring:submit_linkedin_leads' %}">
+                {% csrf_token %}
+                <div style="padding: 1.75rem;">
+                    <div style="margin-bottom: 1.25rem;">
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">LinkedIn Profile URL <span style="color: var(--text-muted); font-weight: 400; text-transform: none;">(optional)</span></label>
+                        <input type="url" name="linkedin_url" placeholder="https://linkedin.com/in/username" style="width: 100%; background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem 1rem; color: var(--text-main); font-size: 0.875rem; outline: none; box-sizing: border-box;" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--border)'">
+                    </div>
+
+                    <div style="margin-bottom: 1.25rem;">
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Profile Text <span style="color: #FB7185;">*</span></label>
+                        <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0 0 0.6rem;">Copy the text from the LinkedIn profile page and paste it below. Include name, headline, experience, education, and skills sections.</p>
+                        <textarea name="profile_text" required rows="9" placeholder="Copy and paste the full LinkedIn profile text here...
+
+Example:
+John Doe
+Senior Software Engineer at TechCorp
+Mumbai, India
+
+About
+10+ years of experience in full-stack development...
+
+Experience
+Senior Software Engineer · TechCorp
+2019 - Present · 5 yrs
+
+Skills
+Python · React · AWS · Docker..." style="width: 100%; background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem 1rem; color: var(--text-main); font-size: 0.8rem; outline: none; resize: vertical; font-family: inherit; box-sizing: border-box; line-height: 1.5;" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--border)'"></textarea>
+                    </div>
+
+                    {% if jobs %}
+                    <div style="margin-bottom: 1.25rem;">
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Link to Job <span style="color: var(--text-muted); font-weight: 400; text-transform: none;">(optional)</span></label>
+                        <select name="target_job" style="width: 100%; background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem 1rem; color: var(--text-main); font-size: 0.875rem; outline: none; box-sizing: border-box;" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--border)'">
+                            <option value="">No specific job</option>
+                            {% for job in jobs %}
+                            <option value="{{ job.pk }}">{{ job.title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+
+                    <div style="background: rgba(249,115,22,0.08); border: 1px solid rgba(249,115,22,0.2); border-radius: 10px; padding: 0.75rem 1rem; display: flex; align-items: flex-start; gap: 0.6rem; margin-bottom: 1.25rem;">
+                        <i data-lucide="info" style="width: 14px; color: #F97316; flex-shrink: 0; margin-top: 1px;"></i>
+                        <p style="margin: 0; font-size: 0.78rem; color: var(--text-muted);">AI will extract name, title, company, location, skills, and experience from the text. <strong style="color: var(--text-main);">3 tokens</strong> will be deducted from your balance.</p>
+                    </div>
+                </div>
+                <div style="padding: 1.25rem 1.75rem; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 0.75rem;">
+                    <button type="button" @click="showForm = false" class="btn-ghost">Cancel</button>
+                    <button type="submit" class="btn btn-primary" style="gap: 0.4rem;">
+                        <i data-lucide="sparkles" style="width: 15px;"></i> Extract with AI
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+</div><!-- end x-data -->
+
+<style>
+.filter-tab { padding: 0.4rem 0.9rem; border-radius: 8px; font-size: 0.8rem; font-weight: 500; text-decoration: none; color: var(--text-muted); background: rgba(255,255,255,0.03); border: 1px solid var(--border); transition: all 0.15s; }
+.filter-tab:hover { color: var(--text-main); background: rgba(255,255,255,0.06); }
+.filter-tab.active { color: #F97316; background: rgba(249,115,22,0.1); border-color: rgba(249,115,22,0.3); }
+.badge-amber { background: rgba(245,158,11,0.15); color: #FCD34D; }
+</style>
+
+<script>
+function leadExtractor() {
+    return {
+        showForm: false,
+        init() {
+            // Auto-open form if no leads yet and coming from a click
+            {% if not leads %}
+            // showForm = true; // Uncomment to auto-open on empty state
+            {% endif %}
+        }
+    }
+}
+</script>
+{% endblock %}

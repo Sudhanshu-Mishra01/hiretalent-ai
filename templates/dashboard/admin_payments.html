@@ -1,0 +1,120 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Payments — Super Admin{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header" style="margin-bottom:1.5rem;">
+    <div>
+        <h1>Payments</h1>
+        <p>All Stripe transactions across all organizations</p>
+    </div>
+</div>
+
+<style>
+@media (max-width:900px) { .pay-kpi-grid { grid-template-columns:repeat(2,1fr) !important; } }
+</style>
+<!-- KPIs -->
+<div class="pay-kpi-grid" style="display:grid; grid-template-columns:repeat(4,1fr); gap:0.875rem; margin-bottom:1.5rem;">
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.25rem;">
+        <div style="font-size:1.5rem;font-weight:800;font-family:'Syne',sans-serif;color:#34D399;">${{ stats.revenue_total|floatformat:0 }}</div>
+        <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;margin-top:0.4rem;">Total Revenue</div>
+    </div>
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.25rem;">
+        <div style="font-size:1.5rem;font-weight:800;font-family:'Syne',sans-serif;color:#818CF8;">${{ stats.revenue_30d|floatformat:0 }}</div>
+        <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;margin-top:0.4rem;">Last 30 days</div>
+    </div>
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.25rem;">
+        <div style="font-size:1.5rem;font-weight:800;font-family:'Syne',sans-serif;color:#FCD34D;">{{ stats.pending_count }}</div>
+        <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;margin-top:0.4rem;">Pending</div>
+    </div>
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.25rem;">
+        <div style="font-size:1.5rem;font-weight:800;font-family:'Syne',sans-serif;color:#FB7185;">{{ stats.failed_count }}</div>
+        <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;margin-top:0.4rem;">Failed</div>
+    </div>
+</div>
+
+<!-- Filters -->
+<form method="GET" style="display:flex; gap:0.5rem; margin-bottom:1rem;">
+    <select name="status" onchange="this.form.submit()" style="background:var(--bg-input);border:1px solid var(--border);border-radius:8px;padding:0.45rem 0.75rem;color:var(--text-main);font-family:inherit;font-size:0.82rem;">
+        <option value="">All statuses</option>
+        <option value="SUCCEEDED" {% if status_filter == 'SUCCEEDED' %}selected{% endif %}>Succeeded</option>
+        <option value="PENDING" {% if status_filter == 'PENDING' %}selected{% endif %}>Pending</option>
+        <option value="FAILED" {% if status_filter == 'FAILED' %}selected{% endif %}>Failed</option>
+        <option value="REFUNDED" {% if status_filter == 'REFUNDED' %}selected{% endif %}>Refunded</option>
+    </select>
+    <select name="kind" onchange="this.form.submit()" style="background:var(--bg-input);border:1px solid var(--border);border-radius:8px;padding:0.45rem 0.75rem;color:var(--text-main);font-family:inherit;font-size:0.82rem;">
+        <option value="">All kinds</option>
+        <option value="SUBSCRIPTION" {% if kind_filter == 'SUBSCRIPTION' %}selected{% endif %}>Subscription</option>
+        <option value="TOKEN_PACK" {% if kind_filter == 'TOKEN_PACK' %}selected{% endif %}>Token Pack</option>
+        <option value="ADDON" {% if kind_filter == 'ADDON' %}selected{% endif %}>Add-on</option>
+        <option value="REFUND" {% if kind_filter == 'REFUND' %}selected{% endif %}>Refund</option>
+    </select>
+</form>
+
+<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:14px;overflow:hidden;">
+    <table style="width:100%;border-collapse:collapse;font-size:0.82rem;">
+        <thead>
+            <tr style="background:var(--bg-input);">
+                <th style="text-align:left;padding:0.75rem 1rem;font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">When</th>
+                <th style="text-align:left;padding:0.75rem 1rem;font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">Organization</th>
+                <th style="text-align:left;padding:0.75rem 1rem;font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">Kind</th>
+                <th style="text-align:left;padding:0.75rem 1rem;font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">Description</th>
+                <th style="text-align:right;padding:0.75rem 1rem;font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">Amount</th>
+                <th style="text-align:center;padding:0.75rem 1rem;font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">Status</th>
+                <th style="text-align:right;padding:0.75rem 1rem;font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in payments %}
+            <tr id="pmt-{{ p.pk }}" style="border-top:1px solid var(--border);">
+                <td style="padding:0.65rem 1rem;color:var(--text-muted);white-space:nowrap;">{{ p.created_at|date:"M d, H:i" }}</td>
+                <td style="padding:0.65rem 1rem;font-weight:600;"><a href="{% url 'dashboard:sa_org_detail' p.organization.pk %}" style="color:var(--text-main);text-decoration:none;">{{ p.organization.name }}</a></td>
+                <td style="padding:0.65rem 1rem;"><span style="font-size:0.62rem;padding:2px 7px;border-radius:4px;font-weight:700;
+                    {% if p.kind == 'SUBSCRIPTION' %}background:rgba(99,102,241,0.15);color:#818CF8;
+                    {% elif p.kind == 'TOKEN_PACK' %}background:rgba(6,182,212,0.15);color:#22D3EE;
+                    {% elif p.kind == 'ADDON' %}background:rgba(245,158,11,0.15);color:#FCD34D;
+                    {% else %}background:rgba(244,63,94,0.15);color:#FB7185;{% endif %}">{{ p.get_kind_display }}</span></td>
+                <td style="padding:0.65rem 1rem;color:var(--text-muted);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ p.description }}</td>
+                <td style="padding:0.65rem 1rem;text-align:right;font-weight:700;{% if p.kind == 'REFUND' %}color:#FB7185;{% endif %}">{% if p.kind == 'REFUND' %}−{% endif %}${{ p.amount|floatformat:2 }}</td>
+                <td style="padding:0.65rem 1rem;text-align:center;"><span style="font-size:0.62rem;padding:2px 8px;border-radius:100px;font-weight:700;
+                    {% if p.status == 'SUCCEEDED' %}background:rgba(16,185,129,0.15);color:#34D399;
+                    {% elif p.status == 'PENDING' %}background:rgba(245,158,11,0.15);color:#FCD34D;
+                    {% elif p.status == 'FAILED' %}background:rgba(244,63,94,0.15);color:#FB7185;
+                    {% else %}background:rgba(148,163,184,0.15);color:var(--text-muted);{% endif %}">{{ p.get_status_display }}</span></td>
+                <td style="padding:0.65rem 1rem;text-align:right;white-space:nowrap;">
+                    {% if p.status == 'SUCCEEDED' and p.kind != 'REFUND' and p.stripe_payment_intent_id %}
+                    <form method="POST" action="{% url 'dashboard:sa_org_refund' p.organization.pk p.pk %}" style="display:inline;margin:0;" onsubmit="return confirm('Refund ${{ p.amount }} to {{ p.organization.name|escapejs }}? This calls Stripe.');">
+                        {% csrf_token %}
+                        <button type="submit" title="Refund payment" style="background:transparent;border:1px solid rgba(244,63,94,0.3);color:#FB7185;border-radius:6px;padding:3px 9px;font-size:0.7rem;cursor:pointer;font-family:inherit;font-weight:600;">
+                            <i data-lucide="rotate-ccw" style="width:11px;"></i> Refund
+                        </button>
+                    </form>
+                    {% endif %}
+                    {% if p.stripe_payment_intent_id %}
+                    <a href="https://dashboard.stripe.com/payments/{{ p.stripe_payment_intent_id }}" target="_blank" rel="noopener" title="View in Stripe Dashboard"
+                        style="display:inline-flex;align-items:center;gap:0.25rem;background:transparent;border:1px solid var(--border);color:var(--text-muted);border-radius:6px;padding:3px 8px;font-size:0.7rem;text-decoration:none;margin-left:0.25rem;">
+                        Stripe <i data-lucide="external-link" style="width:10px;"></i>
+                    </a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" style="padding:3rem;text-align:center;color:var(--text-muted);">No payments yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+// If URL has #pmt-N, highlight that row briefly so admins arriving from Command Center see it
+(function() {
+    if (location.hash && location.hash.startsWith('#pmt-')) {
+        const row = document.querySelector(location.hash);
+        if (row) {
+            row.style.transition = 'background 0.4s';
+            row.style.background = 'rgba(99,102,241,0.18)';
+            setTimeout(() => { row.style.background = ''; }, 2200);
+        }
+    }
+})();
+</script>
+{% endblock %}

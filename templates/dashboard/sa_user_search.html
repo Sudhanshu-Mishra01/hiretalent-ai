@@ -1,0 +1,70 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}User Search — Super Admin{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header" style="margin-bottom:1.5rem;">
+    <div>
+        <h1>User Search</h1>
+        <p>Find any user across all organizations</p>
+    </div>
+</div>
+
+<form method="GET" style="margin-bottom:1.5rem;">
+    <div style="position:relative;max-width:560px;">
+        <i data-lucide="search" style="position:absolute;left:0.875rem;top:50%;transform:translateY(-50%);width:14px;color:var(--text-muted);"></i>
+        <input name="q" value="{{ q }}" autofocus placeholder="Name, username, or email..."
+            style="width:100%;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:0.75rem 0.875rem 0.75rem 2.5rem;color:var(--text-main);font-family:inherit;font-size:0.95rem;outline:none;box-sizing:border-box;">
+    </div>
+</form>
+
+{% if q %}
+<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:14px;overflow:hidden;">
+    <table style="width:100%;border-collapse:collapse;font-size:0.85rem;">
+        <thead>
+            <tr style="background:var(--bg-input);">
+                <th style="text-align:left;padding:0.75rem 1rem;font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">User</th>
+                <th style="text-align:left;padding:0.75rem 1rem;font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">Organization</th>
+                <th style="text-align:left;padding:0.75rem 1rem;font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">Role</th>
+                <th style="text-align:left;padding:0.75rem 1rem;font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">Last login</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for u in users %}
+            <tr style="border-top:1px solid var(--border);">
+                <td style="padding:0.65rem 1rem;">
+                    <div style="font-weight:600;">{{ u.get_full_name|default:u.username }}</div>
+                    <div style="font-size:0.72rem;color:var(--text-muted);">{{ u.email }}</div>
+                </td>
+                <td style="padding:0.65rem 1rem;">
+                    {% if u.organization %}
+                    <a href="{% url 'dashboard:sa_org_detail' u.organization.pk %}" style="color:var(--primary);">{{ u.organization.name }}</a>
+                    {% else %}<span style="color:var(--text-muted);">—</span>{% endif %}
+                </td>
+                <td style="padding:0.65rem 1rem;"><span style="font-size:0.62rem;padding:2px 8px;border-radius:100px;font-weight:700;background:rgba(99,102,241,0.15);color:#818CF8;">{{ u.get_role_display }}</span></td>
+                <td style="padding:0.65rem 1rem;color:var(--text-muted);">{{ u.last_login|date:"M d, H:i"|default:"never" }}</td>
+                <td style="padding:0.65rem 1rem;">
+                    {% if not u.is_superuser %}
+                    <form method="POST" action="{% url 'dashboard:sa_impersonate' u.pk %}" style="margin:0;" onsubmit="return confirm('Impersonate {{ u.get_full_name|default:u.username|escapejs }}?');">
+                        {% csrf_token %}
+                        <input type="hidden" name="reason" value="User search impersonation">
+                        <button type="submit" style="background:transparent;border:1px solid rgba(99,102,241,0.4);color:var(--primary);border-radius:6px;padding:3px 8px;font-size:0.7rem;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:0.3rem;font-weight:600;">
+                            <i data-lucide="key-round" style="width:11px;"></i> Impersonate
+                        </button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" style="padding:3rem;text-align:center;color:var(--text-muted);">No users match "{{ q }}".</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div style="background:var(--bg-card);border:1px dashed var(--border);border-radius:14px;padding:3rem;text-align:center;">
+    <i data-lucide="user-search" style="width:32px;color:var(--text-muted);margin-bottom:0.75rem;"></i>
+    <p style="color:var(--text-muted);font-size:0.9rem;margin:0;">Type a name, username, or email above to find users.</p>
+</div>
+{% endif %}
+{% endblock %}

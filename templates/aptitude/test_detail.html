@@ -1,0 +1,70 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}{{ test.title }} — Aptitude{% endblock %}
+
+{% block dashboard_content %}
+<div style="margin-bottom: 1.5rem;">
+    <a href="{% url 'aptitude:list' %}" style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.8rem;color:var(--text-muted);margin-bottom:0.5rem;">
+        <i data-lucide="arrow-left" style="width:14px;"></i> All Tests
+    </a>
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
+        <div>
+            <h1 style="font-size: 1.65rem; letter-spacing: -0.04em;">{{ test.title }}</h1>
+            <p style="font-size:0.82rem; color:var(--text-muted);">{{ test.question_count }} questions · {{ test.duration_minutes }} min · {{ test.get_difficulty_display }} · Pass ≥ {{ test.passing_score }}%</p>
+        </div>
+        <div style="display:flex; gap:0.5rem;">
+            {% if can_manage %}
+            <a href="{% url 'aptitude:edit' test.pk %}" class="btn btn-outline" style="font-size:0.82rem; padding:0.55rem 1rem;">
+                <i data-lucide="edit-3" style="width:13px;"></i> Edit
+            </a>
+            {% endif %}
+            <a href="{% url 'aptitude:send' test.pk %}" class="btn btn-primary" style="font-size:0.82rem; padding:0.55rem 1rem;">
+                <i data-lucide="send" style="width:13px;"></i> Send
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Stats -->
+<div style="display:grid; grid-template-columns:repeat(4,1fr); gap:0.875rem; margin-bottom:1.5rem;">
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.25rem;">
+        <div style="font-size:1.5rem;font-weight:800;font-family:'Syne',sans-serif;color:#818CF8;">{{ stats.total }}</div>
+        <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;margin-top:0.4rem;">Sent</div>
+    </div>
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.25rem;">
+        <div style="font-size:1.5rem;font-weight:800;font-family:'Syne',sans-serif;color:#34D399;">{{ stats.completed }}</div>
+        <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;margin-top:0.4rem;">Completed</div>
+    </div>
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.25rem;">
+        <div style="font-size:1.5rem;font-weight:800;font-family:'Syne',sans-serif;color:#FCD34D;">{% if stats.avg_score %}{{ stats.avg_score|floatformat:0 }}{% else %}—{% endif %}</div>
+        <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;margin-top:0.4rem;">Avg Score</div>
+    </div>
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1rem 1.25rem;">
+        <div style="font-size:1.5rem;font-weight:800;font-family:'Syne',sans-serif;color:#22D3EE;">{{ stats.pass_rate|floatformat:0 }}%</div>
+        <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;margin-top:0.4rem;">Pass Rate</div>
+    </div>
+</div>
+
+<!-- Assignments -->
+<h3 style="font-size:0.95rem; font-weight:700; margin-bottom:0.875rem;">Assignments</h3>
+<div style="display:flex; flex-direction:column; gap:0.5rem;">
+    {% for a in assignments %}
+    <a href="{% url 'aptitude:assignment_detail' a.pk %}" style="text-decoration:none; color:inherit; background:var(--bg-card); border:1px solid var(--border); border-radius:10px; padding:0.875rem 1rem; display:flex; align-items:center; gap:0.875rem; transition:border-color 0.15s;" onmouseover="this.style.borderColor='rgba(99,102,241,0.4)'" onmouseout="this.style.borderColor='var(--border)'">
+        <div style="width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:0.85rem; background: linear-gradient(135deg, hsl({{ a.candidate_name|length|add:'200' }},60%,45%), hsl({{ a.candidate_name|length|add:'240' }},70%,55%));">{{ a.candidate_name|first|upper }}</div>
+        <div style="flex:1;min-width:0;">
+            <div style="font-weight:600; font-size:0.875rem;">{{ a.candidate_name }}</div>
+            <div style="font-size:0.7rem; color:var(--text-muted);">{{ a.candidate_email }} · sent {{ a.created_at|timesince }} ago · deadline {{ a.deadline|date:"M d, H:i" }}</div>
+        </div>
+        {% if a.score is not None %}
+        <span style="font-size:1rem;font-weight:800;color:{% if a.passed %}#34D399{% else %}#FB7185{% endif %};">{{ a.score|floatformat:0 }}%</span>
+        {% endif %}
+        <span style="font-size:0.62rem; font-weight:700; padding:3px 9px; border-radius:100px; letter-spacing:0.05em; text-transform:uppercase;
+            {% if a.status == 'COMPLETED' %}background:rgba(16,185,129,0.18);color:#34D399;
+            {% elif a.status == 'IN_PROGRESS' %}background:rgba(6,182,212,0.18);color:#22D3EE;
+            {% elif a.status == 'EXPIRED' or a.status == 'CANCELLED' %}background:rgba(148,163,184,0.18);color:var(--text-muted);
+            {% else %}background:rgba(99,102,241,0.18);color:#818CF8;{% endif %}">{{ a.get_status_display }}</span>
+    </a>
+    {% empty %}
+    <div style="background:var(--bg-card);border:1px dashed var(--border);border-radius:12px;padding:2rem;text-align:center;color:var(--text-muted);font-size:0.85rem;">No assignments yet. Send this test to candidates to see results here.</div>
+    {% endfor %}
+</div>
+{% endblock %}

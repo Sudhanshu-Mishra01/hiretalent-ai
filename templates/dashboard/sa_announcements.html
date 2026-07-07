@@ -1,0 +1,85 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Announcements — Super Admin{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header" style="margin-bottom:1.5rem;">
+    <div>
+        <h1>Announcements</h1>
+        <p>Broadcast banners shown to all org dashboards</p>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 380px;gap:1.5rem;">
+    <!-- List -->
+    <div style="display:flex;flex-direction:column;gap:0.75rem;">
+        {% for a in announcements %}
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-left:4px solid {% if a.level == 'CRITICAL' %}#FB7185{% elif a.level == 'WARN' %}#FCD34D{% else %}#818CF8{% endif %};border-radius:12px;padding:1rem 1.25rem;">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;">
+                <div style="flex:1;">
+                    <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.4rem;">
+                        <span style="font-size:0.6rem;font-weight:700;padding:2px 7px;border-radius:4px;letter-spacing:0.06em;{% if a.level == 'CRITICAL' %}background:rgba(244,63,94,0.18);color:#FB7185;{% elif a.level == 'WARN' %}background:rgba(245,158,11,0.18);color:#FCD34D;{% else %}background:rgba(99,102,241,0.18);color:#818CF8;{% endif %}">{{ a.level }}</span>
+                        <h3 style="font-size:0.92rem;font-weight:700;margin:0;">{{ a.title }}</h3>
+                    </div>
+                    {% if a.body %}<p style="font-size:0.82rem;color:var(--text-muted);margin:0 0 0.5rem;line-height:1.5;">{{ a.body }}</p>{% endif %}
+                    <div style="font-size:0.7rem;color:var(--text-muted);">by {{ a.created_by.username|default:'system' }} · {{ a.created_at|date:"M d, H:i" }}</div>
+                </div>
+                <div style="display:flex;gap:0.4rem;">
+                    <form method="POST" style="margin:0;">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="toggle">
+                        <input type="hidden" name="id" value="{{ a.id }}">
+                        <button type="submit" style="background:transparent;border:1px solid {% if a.is_active %}rgba(16,185,129,0.4);color:#34D399{% else %}var(--border);color:var(--text-muted){% endif %};border-radius:6px;padding:4px 10px;font-size:0.7rem;cursor:pointer;font-family:inherit;font-weight:600;">{% if a.is_active %}ON{% else %}OFF{% endif %}</button>
+                    </form>
+                    <form method="POST" style="margin:0;" onsubmit="return confirm('Delete this announcement?');">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="id" value="{{ a.id }}">
+                        <button type="submit" style="background:transparent;border:1px solid rgba(244,63,94,0.3);color:#FB7185;border-radius:6px;padding:4px 8px;font-size:0.7rem;cursor:pointer;font-family:inherit;"><i data-lucide="trash-2" style="width:11px;"></i></button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div style="background:var(--bg-card);border:1px dashed var(--border);border-radius:12px;padding:2.5rem;text-align:center;">
+            <i data-lucide="megaphone" style="width:32px;color:var(--text-muted);margin-bottom:0.5rem;"></i>
+            <p style="color:var(--text-muted);font-size:0.85rem;margin:0;">No announcements yet. Create one to broadcast to all orgs.</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Compose -->
+    <div>
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.25rem;position:sticky;top:1.5rem;">
+            <h3 style="font-size:0.95rem;font-weight:700;margin-bottom:1rem;">New Announcement</h3>
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create">
+                <div style="margin-bottom:0.875rem;">
+                    <label style="display:block;font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;margin-bottom:0.4rem;">Title</label>
+                    <input name="title" required placeholder="e.g. Scheduled maintenance Sunday 9pm UTC"
+                        style="width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:8px;padding:0.55rem 0.75rem;color:var(--text-main);font-family:inherit;font-size:0.85rem;outline:none;box-sizing:border-box;">
+                </div>
+                <div style="margin-bottom:0.875rem;">
+                    <label style="display:block;font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;margin-bottom:0.4rem;">Body (optional)</label>
+                    <textarea name="body" rows="3" placeholder="Additional details…"
+                        style="width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:8px;padding:0.55rem 0.75rem;color:var(--text-main);font-family:inherit;font-size:0.82rem;outline:none;box-sizing:border-box;resize:vertical;"></textarea>
+                </div>
+                <div style="margin-bottom:0.875rem;">
+                    <label style="display:block;font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;margin-bottom:0.4rem;">Severity</label>
+                    <select name="level" style="width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:8px;padding:0.55rem 0.75rem;color:var(--text-main);font-family:inherit;font-size:0.85rem;outline:none;box-sizing:border-box;">
+                        <option value="INFO">Info (blue)</option>
+                        <option value="WARN">Warning (yellow)</option>
+                        <option value="CRITICAL">Critical (red)</option>
+                    </select>
+                </div>
+                <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.82rem;margin-bottom:1rem;cursor:pointer;">
+                    <input type="checkbox" name="is_active" checked> Active immediately
+                </label>
+                <button type="submit" class="btn btn-primary" style="width:100%;padding:0.65rem;font-size:0.85rem;justify-content:center;display:flex;align-items:center;gap:0.4rem;">
+                    <i data-lucide="megaphone" style="width:13px;"></i> Broadcast
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

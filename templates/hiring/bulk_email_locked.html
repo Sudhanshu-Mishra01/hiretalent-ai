@@ -1,0 +1,33 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Bulk Email — Hiretalent{% endblock %}
+
+{% block dashboard_content %}
+<div style="display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:60vh; text-align:center; padding:3rem 2rem;">
+    <div style="width:80px; height:80px; border-radius:20px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.2); display:flex; align-items:center; justify-content:center; margin-bottom:1.5rem;">
+        <i data-lucide="mail" style="width:36px; color:#34D399;"></i>
+    </div>
+    <h2 style="font-size:1.6rem; font-weight:700; margin-bottom:0.5rem;">Bulk Email Campaigns</h2>
+    <p style="color:var(--text-muted); font-size:0.9rem; max-width:440px; line-height:1.65; margin-bottom:2rem;">
+        Send templated emails to groups of candidates with one click. Includes shortlist notifications, interview invites, rejection emails, and offer letters.
+    </p>
+    <div style="display:flex; gap:0.75rem; flex-wrap:wrap; justify-content:center; margin-bottom:2.5rem;">
+        {% for feat in "Select candidates in bulk,4 built-in templates,Personalisation variables,Custom templates"|split:"," %}
+        <span style="display:inline-flex; align-items:center; gap:0.3rem; padding:0.3rem 0.75rem; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:20px; font-size:0.78rem; color:var(--text-muted);">
+            <i data-lucide="check" style="width:11px; color:#34D399;"></i> {{ feat }}
+        </span>
+        {% endfor %}
+    </div>
+    <div style="display:flex; gap:0.75rem; justify-content:center; flex-wrap:wrap;">
+        {% if request.user.is_admin %}
+        <a href="{% url 'dashboard:addon_marketplace' %}" class="btn btn-primary" style="padding:0.75rem 2rem;">
+            <i data-lucide="puzzle" style="width:16px;"></i> Get Bulk Email Add-on
+        </a>
+        {% else %}
+        <div style="padding:0.875rem 1.5rem; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:10px; font-size:0.875rem; color:var(--text-muted);">
+            Ask your admin to purchase the Bulk Email add-on.
+        </div>
+        {% endif %}
+        <a href="{% url 'hiring:job_list' %}" class="btn btn-outline" style="padding:0.75rem 1.5rem;">Back to Jobs</a>
+    </div>
+</div>
+{% endblock %}

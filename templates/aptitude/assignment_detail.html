@@ -1,0 +1,197 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}{{ assignment.candidate_name }} — {{ assignment.test.title }}{% endblock %}
+
+{% block dashboard_content %}
+<div style="margin-bottom: 1.5rem;">
+    <a href="{% url 'aptitude:test_detail' assignment.test.pk %}" style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.8rem;color:var(--text-muted);margin-bottom:0.5rem;">
+        <i data-lucide="arrow-left" style="width:14px;"></i> {{ assignment.test.title }}
+    </a>
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
+        <div>
+            <h1 style="font-size:1.65rem; letter-spacing:-0.04em;">{{ assignment.candidate_name }}</h1>
+            <p style="font-size:0.82rem; color:var(--text-muted);">{{ assignment.candidate_email }} · {{ assignment.test.title }}</p>
+        </div>
+        <span style="font-size:0.7rem;font-weight:700;padding:4px 12px;border-radius:100px;letter-spacing:0.05em;text-transform:uppercase;
+            {% if assignment.status == 'COMPLETED' %}background:rgba(16,185,129,0.18);color:#34D399;
+            {% elif assignment.status == 'IN_PROGRESS' %}background:rgba(6,182,212,0.18);color:#22D3EE;
+            {% elif assignment.status == 'EXPIRED' or assignment.status == 'CANCELLED' %}background:rgba(148,163,184,0.18);color:var(--text-muted);
+            {% else %}background:rgba(99,102,241,0.18);color:#818CF8;{% endif %}">{{ assignment.get_status_display }}</span>
+    </div>
+</div>
+
+<div style="display:grid; grid-template-columns:1fr 320px; gap:1.5rem;">
+    <div style="display:flex; flex-direction:column; gap:1rem;">
+
+        {% if assignment.status == 'COMPLETED' %}
+        <!-- Score summary -->
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.5rem;">
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;">
+                <div>
+                    <div style="font-size:2rem;font-weight:800;font-family:'Syne',sans-serif;color:{% if assignment.passed %}#34D399{% else %}#FB7185{% endif %};">{{ assignment.score|floatformat:0 }}%</div>
+                    <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Score</div>
+                </div>
+                <div>
+                    <div style="font-size:2rem;font-weight:800;font-family:'Syne',sans-serif;color:#818CF8;">{{ assignment.correct_count }}/{{ assignment.total_count }}</div>
+                    <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Correct</div>
+                </div>
+                <div>
+                    <div style="font-size:2rem;font-weight:800;font-family:'Syne',sans-serif;color:#22D3EE;">{{ assignment.points_earned }}/{{ assignment.points_total }}</div>
+                    <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Points</div>
+                </div>
+                <div>
+                    <div style="font-size:2rem;font-weight:800;font-family:'Syne',sans-serif;color:{% if assignment.integrity_score >= 85 %}#34D399{% elif assignment.integrity_score >= 60 %}#FCD34D{% else %}#FB7185{% endif %};">{{ assignment.integrity_score }}</div>
+                    <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Integrity</div>
+                </div>
+            </div>
+            <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border);font-size:0.82rem;">
+                {% if assignment.passed %}
+                    <span style="color:#34D399;font-weight:700;">✓ Passed</span> — above the {{ assignment.test.passing_score }}% threshold.
+                {% else %}
+                    <span style="color:#FB7185;font-weight:700;">Below threshold</span> — needed {{ assignment.test.passing_score }}% to pass.
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Per-question breakdown -->
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.25rem;">
+            <h3 style="font-size:0.95rem;font-weight:700;margin-bottom:1rem;">Answers</h3>
+            <div style="display:flex;flex-direction:column;gap:0.75rem;">
+                {% for r in assignment.responses %}
+                <div style="padding:0.875rem 1rem;background:var(--bg-input);border:1px solid var(--border);border-radius:10px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem;">
+                        <span style="font-size:0.7rem;color:var(--text-muted);font-weight:700;">Q{{ forloop.counter }}</span>
+                        <span style="font-size:0.78rem;font-weight:700;color:{% if r.is_correct %}#34D399{% else %}#FB7185{% endif %};">
+                            {% if r.is_correct %}✓ Correct{% else %}✗ Incorrect{% endif %} · {{ r.points_earned }}/{{ r.points_total }} pts
+                        </span>
+                    </div>
+                    <div style="font-size:0.85rem;line-height:1.5;margin-bottom:0.5rem;">{{ r.question_text }}</div>
+                    <div style="font-size:0.78rem;color:var(--text-muted);padding:0.5rem 0.75rem;background:rgba(255,255,255,0.02);border-radius:6px;">
+                        <strong style="color:var(--text-main);">Answer:</strong>
+                        {% if r.answer %}{{ r.answer|stringformat:'s'|truncatechars:200 }}{% else %}<em>(not answered)</em>{% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Cheating events -->
+        {% with events=assignment.cheating_events.all %}
+        {% if events %}
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.25rem;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;">
+                <h3 style="font-size:0.95rem;font-weight:700;display:flex;align-items:center;gap:0.4rem;"><i data-lucide="shield-alert" style="width:14px;color:#FB7185;"></i> Integrity Events</h3>
+                <span style="font-size:0.72rem;color:var(--text-muted);">{{ events|length }} flagged</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.4rem;max-height:280px;overflow-y:auto;">
+                {% for ev in events %}
+                <button type="button" onclick="openEventModal({{ ev.pk }})"
+                    style="display:flex;align-items:center;gap:0.5rem;font-size:0.72rem;padding:0.45rem 0.6rem;background:var(--bg-input);border:1px solid transparent;border-radius:6px;cursor:pointer;font-family:inherit;color:var(--text-main);width:100%;text-align:left;transition:all 0.15s;"
+                    onmouseover="this.style.borderColor='rgba(99,102,241,0.4)'; this.style.background='rgba(99,102,241,0.04)';"
+                    onmouseout="this.style.borderColor='transparent'; this.style.background='var(--bg-input)';">
+                    <span style="width:6px;height:6px;border-radius:50%;flex-shrink:0;{% if ev.severity == 'HIGH' %}background:#FB7185;{% elif ev.severity == 'MED' %}background:#FCD34D;{% else %}background:#94A3B8;{% endif %}"></span>
+                    <span style="flex:1;">{{ ev.get_event_type_display }}</span>
+                    {% if ev.metadata.screenshot %}<i data-lucide="image" style="width:12px;color:var(--text-muted);"></i>{% endif %}
+                    <span style="color:var(--text-muted);font-family:'Menlo',monospace;font-size:0.65rem;">{{ ev.timestamp|date:"H:i:s" }}</span>
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+
+        <script id="events-data" type="application/json">[
+            {% for ev in events %}{"pk": {{ ev.pk }}, "type": "{{ ev.get_event_type_display|escapejs }}", "severity": "{{ ev.severity }}", "ts": "{{ ev.timestamp|date:'M d, H:i:s' }}", "screenshot": {% if ev.metadata.screenshot %}"{{ ev.metadata.screenshot|escapejs }}"{% else %}null{% endif %} }{% if not forloop.last %},{% endif %}{% endfor %}
+        ]</script>
+        {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Sidebar -->
+    <div style="display:flex;flex-direction:column;gap:1rem;">
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.25rem;">
+            <div style="font-size:0.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;margin-bottom:0.6rem;">Invite Link</div>
+            <div onclick="navigator.clipboard.writeText(this.dataset.url); this.textContent='Copied ✓'; setTimeout(()=>this.textContent=this.dataset.url, 1500);"
+                data-url="{{ request.scheme }}://{{ request.get_host }}{% url 'aptitude:candidate_landing' assignment.invite_token %}"
+                style="background:var(--bg-input);border:1px solid var(--border);border-radius:8px;padding:0.55rem 0.75rem;font-family:'Menlo','Monaco',monospace;font-size:0.72rem;color:var(--text-muted);word-break:break-all;cursor:pointer;">{{ request.scheme }}://{{ request.get_host }}{% url 'aptitude:candidate_landing' assignment.invite_token %}</div>
+
+            <form method="POST" action="{% url 'aptitude:assignment_resend' assignment.pk %}" style="margin-top:0.75rem;">
+                {% csrf_token %}
+                <button type="submit" style="width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:8px;padding:0.55rem;font-size:0.78rem;color:var(--text-main);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:0.4rem;">
+                    <i data-lucide="mail" style="width:13px;"></i> Resend Invite
+                </button>
+            </form>
+
+            {% if assignment.status == 'PENDING' or assignment.status == 'IN_PROGRESS' %}
+            <form method="POST" action="{% url 'aptitude:assignment_cancel' assignment.pk %}" style="margin-top:0.5rem;" onsubmit="return confirm('Cancel this assignment?');">
+                {% csrf_token %}
+                <button type="submit" style="width:100%;background:rgba(244,63,94,0.08);border:1px solid rgba(244,63,94,0.25);border-radius:8px;padding:0.55rem;font-size:0.78rem;color:#FB7185;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:0.4rem;">
+                    <i data-lucide="x-circle" style="width:13px;"></i> Cancel
+                </button>
+            </form>
+            {% endif %}
+        </div>
+
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:1.25rem;font-size:0.78rem;">
+            <div style="font-size:0.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;margin-bottom:0.75rem;">Timeline</div>
+            <div style="display:flex;flex-direction:column;gap:0.5rem;">
+                <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted);">Sent</span><span>{{ assignment.created_at|date:"M d, H:i" }}</span></div>
+                <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted);">Deadline</span><span>{{ assignment.deadline|date:"M d, H:i" }}</span></div>
+                {% if assignment.started_at %}<div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted);">Started</span><span>{{ assignment.started_at|date:"M d, H:i" }}</span></div>{% endif %}
+                {% if assignment.completed_at %}<div style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted);">Completed</span><span>{{ assignment.completed_at|date:"M d, H:i" }}</span></div>{% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Event detail modal -->
+<div id="event-modal" style="display:none; position:fixed; inset:0; z-index:200; background:rgba(0,0,0,0.7); backdrop-filter:blur(6px); align-items:center; justify-content:center; padding:2rem;" onclick="if(event.target===this) closeEventModal()">
+    <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:14px; padding:1.5rem; max-width:560px; width:100%; max-height:90vh; overflow:auto;">
+        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; margin-bottom:1rem;">
+            <div>
+                <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.25rem;">
+                    <span id="ev-sev-dot" style="width:8px; height:8px; border-radius:50%;"></span>
+                    <span id="ev-sev-label" style="font-size:0.65rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em;"></span>
+                </div>
+                <h3 id="ev-type" style="font-size:1rem; font-weight:700; margin:0;"></h3>
+                <p id="ev-ts" style="font-size:0.75rem; color:var(--text-muted); margin:0.25rem 0 0; font-family:'Menlo',monospace;"></p>
+            </div>
+            <button onclick="closeEventModal()" style="background:transparent; border:none; color:var(--text-muted); cursor:pointer; padding:4px;">
+                <i data-lucide="x" style="width:18px;"></i>
+            </button>
+        </div>
+        <div id="ev-screenshot-wrap" style="margin-top:1rem; background:black; border-radius:8px; overflow:hidden;">
+            <img id="ev-screenshot" src="" style="width:100%; display:block;">
+        </div>
+        <div id="ev-no-screenshot" style="display:none; padding:2rem; text-align:center; color:var(--text-muted); font-size:0.85rem; background:var(--bg-input); border-radius:8px;">
+            <i data-lucide="image-off" style="width:22px; margin-bottom:0.5rem;"></i>
+            <p style="margin:0;">No screenshot was captured for this event.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    const dataEl = document.getElementById('events-data');
+    if (!dataEl) return;
+    try { window._cheatEvents = JSON.parse(dataEl.textContent); } catch (e) { window._cheatEvents = []; }
+})();
+function openEventModal(pk) {
+    const ev = (window._cheatEvents || []).find(e => e.pk === pk);
+    if (!ev) return;
+    document.getElementById('ev-type').textContent = ev.type;
+    document.getElementById('ev-ts').textContent = ev.ts;
+    document.getElementById('ev-sev-label').textContent = ev.severity;
+    const dot = document.getElementById('ev-sev-dot');
+    dot.style.background = ev.severity === 'HIGH' ? '#FB7185' : (ev.severity === 'MED' ? '#FCD34D' : '#94A3B8');
+    document.getElementById('ev-sev-label').style.color = dot.style.background;
+    const wrap = document.getElementById('ev-screenshot-wrap');
+    const noShot = document.getElementById('ev-no-screenshot');
+    const img = document.getElementById('ev-screenshot');
+    if (ev.screenshot) { img.src = ev.screenshot; wrap.style.display = 'block'; noShot.style.display = 'none'; }
+    else { wrap.style.display = 'none'; noShot.style.display = 'block'; }
+    document.getElementById('event-modal').style.display = 'flex';
+    if (window.lucide) lucide.createIcons();
+}
+function closeEventModal() { document.getElementById('event-modal').style.display = 'none'; }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeEventModal(); });
+</script>
+{% endblock %}

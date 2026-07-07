@@ -1,0 +1,148 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}My Pipeline — Hiretalent{% endblock %}
+
+{% block dashboard_content %}
+<!-- Page Header -->
+<div class="page-header">
+    <div>
+        <h1>My Pipeline</h1>
+        <p>Your active jobs and candidate activity</p>
+    </div>
+    <a href="{% url 'hiring:job_create' %}" class="btn btn-primary" style="font-size: 0.875rem; padding: 0.6rem 1.25rem;">
+        <i data-lucide="plus" style="width: 15px; height: 15px;"></i> New Job
+    </a>
+</div>
+
+<!-- KPI Row -->
+<div class="stats-grid" style="margin-bottom: 1.5rem;">
+    <div class="kpi-card violet">
+        <div class="kpi-icon" style="background: rgba(99,102,241,0.12);">
+            <i data-lucide="briefcase" style="color: #818CF8; width: 18px;"></i>
+        </div>
+        <div class="kpi-value text-gradient">{{ stats.my_active_jobs }}</div>
+        <div class="kpi-label">Active Jobs</div>
+    </div>
+    <div class="kpi-card cyan">
+        <div class="kpi-icon" style="background: rgba(6,182,212,0.12);">
+            <i data-lucide="users" style="color: #22D3EE; width: 18px;"></i>
+        </div>
+        <div class="kpi-value" style="color: #22D3EE;">{{ stats.my_total_apps }}</div>
+        <div class="kpi-label">Total Applicants</div>
+    </div>
+    <div class="kpi-card green">
+        <div class="kpi-icon" style="background: rgba(16,185,129,0.12);">
+            <i data-lucide="user-check" style="color: #34D399; width: 18px;"></i>
+        </div>
+        <div class="kpi-value" style="color: #34D399;">{{ stats.my_shortlisted }}</div>
+        <div class="kpi-label">Shortlisted</div>
+    </div>
+    <div class="kpi-card amber">
+        <div class="kpi-icon" style="background: rgba(245,158,11,0.12);">
+            <i data-lucide="alert-circle" style="color: #FCD34D; width: 18px;"></i>
+        </div>
+        <div class="kpi-value" style="color: #FCD34D;">{{ stats.pending_screening }}</div>
+        <div class="kpi-label">Pending Screen</div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; margin-bottom: 1.5rem; position: relative; z-index: 1;">
+    <a href="{% url 'hiring:job_create' %}" class="quick-action">
+        <div class="quick-action-icon" style="background: rgba(99,102,241,0.12);">
+            <i data-lucide="file-plus" style="color: #818CF8; width: 20px;"></i>
+        </div>
+        <div>
+            <div style="font-size: 0.875rem; font-weight: 600; margin-bottom: 0.15rem;">Generate JD</div>
+            <div style="font-size: 0.7rem; color: var(--text-muted);">5 tokens · AI powered</div>
+        </div>
+    </a>
+    <a href="{% url 'hiring:job_list' %}" class="quick-action">
+        <div class="quick-action-icon" style="background: rgba(6,182,212,0.12);">
+            <i data-lucide="scan-face" style="color: #22D3EE; width: 20px;"></i>
+        </div>
+        <div>
+            <div style="font-size: 0.875rem; font-weight: 600; margin-bottom: 0.15rem;">Screen Resumes</div>
+            <div style="font-size: 0.7rem; color: var(--text-muted);">2 tokens each</div>
+        </div>
+    </a>
+    <div class="quick-action disabled">
+        <div class="quick-action-icon" style="background: rgba(245,158,11,0.1);">
+            <i data-lucide="video" style="color: #FCD34D; width: 20px;"></i>
+        </div>
+        <div>
+            <div style="font-size: 0.875rem; font-weight: 600; margin-bottom: 0.15rem;">AI Interviews</div>
+            <div style="font-size: 0.7rem; color: var(--text-muted);">Coming soon</div>
+        </div>
+    </div>
+</div>
+
+<!-- My Jobs + Candidates -->
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; position: relative; z-index: 1;">
+
+    <!-- My Jobs -->
+    <div class="section-card">
+        <div class="section-card-header">
+            <span class="section-card-title">My Jobs</span>
+            <a href="{% url 'hiring:job_list' %}" class="link-muted">All jobs <i data-lucide="arrow-right" style="width: 12px;"></i></a>
+        </div>
+        <div class="section-card-body">
+            {% for job in my_jobs %}
+            <div class="data-row">
+                <div>
+                    <a href="{% url 'hiring:job_detail' job.pk %}" style="font-size: 0.875rem; font-weight: 600; display: block; margin-bottom: 0.15rem; color: var(--text-main);">{{ job.title }}</a>
+                    <div style="font-size: 0.72rem; color: var(--text-muted); display: flex; gap: 0.75rem; align-items: center;">
+                        <span>{{ job.location|default:"Remote" }}</span>
+                        <a href="{% url 'hiring:applications' job.pk %}" style="color: #818CF8;">{{ job.application_count }} apps →</a>
+                    </div>
+                </div>
+                <span class="badge {% if job.status == 'ACTIVE' %}badge-green{% elif job.status == 'PAUSED' %}badge-amber{% elif job.status == 'CLOSED' %}badge-rose{% else %}badge-muted{% endif %}">{{ job.status|lower }}</span>
+            </div>
+            {% empty %}
+            <div style="padding: 2.5rem 1.5rem; text-align: center;">
+                <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(99,102,241,0.1); display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem;">
+                    <i data-lucide="briefcase" style="color: var(--primary); width: 20px;"></i>
+                </div>
+                <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1rem;">No jobs created yet.</p>
+                <a href="{% url 'hiring:job_create' %}" class="btn-ghost">Create your first job</a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Recent Candidates -->
+    <div class="section-card">
+        <div class="section-card-header">
+            <span class="section-card-title">Candidates</span>
+            {% if stats.pending_screening > 0 %}
+            <span class="badge badge-amber">{{ stats.pending_screening }} unscreened</span>
+            {% endif %}
+        </div>
+        <div class="section-card-body">
+            {% for app in recent_apps %}
+            <div class="data-row">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <div class="avatar" style="background: linear-gradient(135deg, hsl({{ app.candidate_name|length|add:"200" }}, 60%, 45%), hsl({{ app.candidate_name|length|add:"240" }}, 70%, 55%));">{{ app.candidate_name|first|upper }}</div>
+                    <div>
+                        <div style="font-size: 0.875rem; font-weight: 600;">{{ app.candidate_name }}</div>
+                        <div style="font-size: 0.7rem; color: var(--text-muted);">{{ app.job.title }} · {{ app.applied_at|date:"M d" }}</div>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    {% if app.ai_score %}
+                    <span class="score-chip {% if app.ai_score >= 75 %}score-high{% elif app.ai_score >= 50 %}score-mid{% else %}score-low{% endif %}">{{ app.ai_score|floatformat:0 }}</span>
+                    {% else %}
+                    <form method="POST" action="{% url 'hiring:screen_application' app.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-ghost">✦ Screen</button>
+                    </form>
+                    {% endif %}
+                    <span class="badge {% if app.status == 'SHORTLISTED' %}badge-green{% elif app.status == 'REJECTED' %}badge-rose{% elif app.status == 'HIRED' %}badge-violet{% else %}badge-muted{% endif %}">{{ app.status|lower }}</span>
+                </div>
+            </div>
+            {% empty %}
+            <div style="padding: 2rem 1.5rem; text-align: center; color: var(--text-muted); font-size: 0.875rem;">No applications yet.</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

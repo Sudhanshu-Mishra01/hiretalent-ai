@@ -1,0 +1,58 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}AI Interviews — Coming Soon{% endblock %}
+
+{% block dashboard_content %}
+<div style="position: relative; min-height: 70vh; display: flex; align-items: center; justify-content: center;">
+    <!-- Background decoration -->
+    <div style="position: absolute; inset: 0; background-image: radial-gradient(circle, rgba(99,102,241,0.05) 1px, transparent 1px); background-size: 32px 32px; pointer-events: none; border-radius: 16px; z-index: 0;"></div>
+    <div style="position: absolute; top: 20%; left: 50%; transform: translateX(-50%); width: 400px; height: 400px; background: radial-gradient(circle, rgba(99,102,241,0.1) 0%, transparent 70%); border-radius: 50%; pointer-events: none;"></div>
+
+    <div style="position: relative; z-index: 1; text-align: center; max-width: 560px;">
+        <!-- Icon -->
+        <div style="width: 80px; height: 80px; border-radius: 24px; background: linear-gradient(135deg, rgba(99,102,241,0.15), rgba(168,85,247,0.1)); border: 1px solid rgba(99,102,241,0.2); display: flex; align-items: center; justify-content: center; margin: 0 auto 2rem;" class="badge-pulse">
+            <i data-lucide="video" style="color: #A5B4FC; width: 36px; height: 36px;"></i>
+        </div>
+
+        <!-- Heading -->
+        <h1 style="font-size: 2.5rem; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 1rem; background: linear-gradient(to right, #ffffff, #a5b4fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+            AI Video Interviews
+        </h1>
+        <p style="font-size: 1.1rem; color: var(--text-muted); line-height: 1.7; margin-bottom: 2.5rem;">
+            Send candidates a unique interview link. Our AI conducts the interview, records responses, evaluates answers, and delivers a detailed scorecard — all without a human interviewer.
+        </p>
+
+        <!-- Feature preview cards -->
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2.5rem; text-align: left;">
+            <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem;">
+                <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(99,102,241,0.1); display: flex; align-items: center; justify-content: center; margin-bottom: 0.75rem;">
+                    <i data-lucide="link" style="color: #818CF8; width: 16px;"></i>
+                </div>
+                <div style="font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Unique Links</div>
+                <p style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.4;">Generate one-time interview links per candidate</p>
+            </div>
+            <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem;">
+                <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(6,182,212,0.1); display: flex; align-items: center; justify-content: center; margin-bottom: 0.75rem;">
+                    <i data-lucide="brain" style="color: #22D3EE; width: 16px;"></i>
+                </div>
+                <div style="font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">AI Evaluation</div>
+                <p style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.4;">Automatic scoring on communication, skills & culture fit</p>
+            </div>
+            <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem;">
+                <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(16,185,129,0.1); display: flex; align-items: center; justify-content: center; margin-bottom: 0.75rem;">
+                    <i data-lucide="bar-chart-3" style="color: #34D399; width: 16px;"></i>
+                </div>
+                <div style="font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Scorecard</div>
+                <p style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.4;">Detailed report with recommendation (Hire / Pass)</p>
+            </div>
+        </div>
+
+        <!-- CTA -->
+        <div style="display: flex; gap: 1rem; justify-content: center; align-items: center;">
+            <button class="btn btn-primary" style="padding: 0.75rem 2rem; opacity: 0.6; pointer-events: none;">
+                <i data-lucide="bell" style="width: 16px;"></i> Notify Me When Ready
+            </button>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">Expected Q3 2026</span>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Hiretalent - AI HR Platform{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    <script src="{% static 'js/htmx.min.js' %}"></script>
+    <script defer src="{% static 'js/alpine.min.js' %}"></script>
+    <script src="{% static 'js/lucide.min.js' %}"></script>
+    {% block head %}{% endblock %}
+    <script>
+        // Force dark mode to preserve the intended glassmorphic aesthetic
+        document.documentElement.setAttribute('data-theme', 'dark');
+    </script>
+</head>
+<body>
+    {% if not request.user.is_authenticated %}
+        <!-- Landing Page Nav -->
+        <nav class="glass-nav" style="position: sticky; top: 0; z-index: 100; padding: 1rem 0;">
+            <div class="container flex justify-between items-center">
+                <a href="{% url 'accounts:landing' %}" class="flex items-center gap-2">
+                    <div style="width: 32px; height: 32px; background: var(--primary); border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                        <i data-lucide="layers" style="color: white; width: 20px; height: 20px;"></i>
+                    </div>
+                    <span style="font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.25rem;">Hiretalent</span>
+                </a>
+                <div class="flex gap-4 items-center">
+                    <button id="theme-toggle" class="btn btn-outline" style="padding: 0.5rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: none; background: rgba(128,128,128,0.1);" title="Toggle Theme">
+                        <i data-lucide="sun" id="theme-icon" style="width: 20px; height: 20px;"></i>
+                    </button>
+                    <a href="{% url 'accounts:login' %}" style="color: var(--text-muted);">Login</a>
+                    <a href="{% url 'accounts:register' %}" class="btn btn-primary">Start Free Trial</a>
+                </div>
+            </div>
+        </nav>
+    {% endif %}
+    
+    {% block content %}{% endblock %}
+
+
+    <script>
+        lucide.createIcons();
+        document.body.addEventListener('htmx:configRequest', (event) => {
+            event.detail.headers['X-CSRFToken'] = '{{ csrf_token }}';
+        });
+
+        // Theme Toggle Logic
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        
+        function updateThemeIcon(theme) {
+            if (themeIcon) {
+                themeIcon.setAttribute('data-lucide', theme === 'light' ? 'moon' : 'sun');
+                lucide.createIcons();
+            }
+        }
+        
+        // Initial icon setup
+        updateThemeIcon(document.documentElement.getAttribute('data-theme'));
+
+        if (themeToggle) {
+            themeToggle.addEventListener('click', () => {
+                const currentTheme = document.documentElement.getAttribute('data-theme');
+                const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+                document.documentElement.setAttribute('data-theme', newTheme);
+                localStorage.setItem('theme', newTheme);
+                updateThemeIcon(newTheme);
+            });
+        }
+    </script>
+</body>
+</html>

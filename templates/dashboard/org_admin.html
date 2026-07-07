@@ -1,0 +1,208 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Dashboard — {{ request.user.organization.name }}{% endblock %}
+
+{% block dashboard_content %}
+<!-- Page Header -->
+<div class="page-header">
+    <div>
+        <h1>Good {% now "G" as hr %}{% if hr|add:"0" < 12 %}Morning{% elif hr|add:"0" < 17 %}Afternoon{% else %}Evening{% endif %}, {{ request.user.first_name|default:request.user.username }}</h1>
+        <p>{{ request.user.organization.name }} · Team overview</p>
+    </div>
+    <a href="{% url 'hiring:job_create' %}" class="btn btn-primary" style="font-size: 0.875rem; padding: 0.6rem 1.25rem;">
+        <i data-lucide="plus" style="width: 15px; height: 15px;"></i> New Job
+    </a>
+</div>
+
+<!-- KPI Row -->
+<div class="stats-grid" style="margin-bottom: 1.5rem;">
+    <div class="kpi-card violet">
+        <div class="kpi-icon" style="background: rgba(99,102,241,0.12);">
+            <i data-lucide="briefcase" style="color: #818CF8; width: 18px;"></i>
+        </div>
+        <div class="kpi-value text-gradient">{{ stats.active_jobs }}</div>
+        <div class="kpi-label">Active Jobs</div>
+    </div>
+    <div class="kpi-card cyan">
+        <div class="kpi-icon" style="background: rgba(6,182,212,0.12);">
+            <i data-lucide="file-text" style="color: #22D3EE; width: 18px;"></i>
+        </div>
+        <div class="kpi-value" style="color: #22D3EE;">{{ stats.total_applications }}</div>
+        <div class="kpi-label">Total Applications
+            {% if stats.apps_delta != 0 %}
+            <span style="font-size: 0.65rem; margin-left: 0.3rem; color: {% if stats.apps_delta > 0 %}#34D399{% else %}#FB7185{% endif %}; font-weight: 700;">
+                {% if stats.apps_delta > 0 %}↑{% else %}↓{% endif %}{{ stats.apps_delta|floatformat:0 }} this week
+            </span>
+            {% endif %}
+        </div>
+    </div>
+    <div class="kpi-card green">
+        <div class="kpi-icon" style="background: rgba(16,185,129,0.12);">
+            <i data-lucide="user-check" style="color: #34D399; width: 18px;"></i>
+        </div>
+        <div class="kpi-value" style="color: #34D399;">{{ stats.shortlist_rate }}%</div>
+        <div class="kpi-label">Shortlist Rate</div>
+    </div>
+    <div class="kpi-card amber">
+        <div class="kpi-icon" style="background: rgba(245,158,11,0.12);">
+            <i data-lucide="clock" style="color: #FCD34D; width: 18px;"></i>
+        </div>
+        {% if stats.avg_time_to_hire %}
+        <div class="kpi-value" style="color: #FCD34D;">{{ stats.avg_time_to_hire }}<span style="font-size: 0.8rem; font-weight: 400; color: var(--text-muted);">d</span></div>
+        {% else %}
+        <div class="kpi-value" style="color: #FCD34D; font-size: 1.2rem;">—</div>
+        {% endif %}
+        <div class="kpi-label">Avg. Time to Hire</div>
+    </div>
+    <div class="kpi-card rose">
+        <div class="kpi-icon" style="background: rgba(244,63,94,0.12);">
+            <i data-lucide="trophy" style="color: #FB7185; width: 18px;"></i>
+        </div>
+        <div class="kpi-value" style="color: #FB7185;">{{ stats.hire_rate }}%</div>
+        <div class="kpi-label">Hire Rate</div>
+    </div>
+</div>
+
+<!-- Main grid: AI Metrics | Jobs | Applications -->
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; position: relative; z-index: 1;">
+
+    <!-- Left column -->
+    <div style="display: flex; flex-direction: column; gap: 1rem;">
+
+        <!-- AI Screening -->
+        <div class="section-card">
+            <div class="section-card-header">
+                <span class="section-card-title">AI Screening Insights</span>
+                <span class="badge badge-violet" style="font-size: 0.65rem;">
+                    <i data-lucide="sparkles" style="width: 10px; height: 10px;"></i> Powered
+                </span>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; padding: 1.25rem;">
+                <div class="ai-metric">
+                    <div class="ai-metric-value" style="color: #818CF8;">{{ ai_metrics.avg_score }}</div>
+                    <div class="ai-metric-label">Avg Score</div>
+                </div>
+                <div class="ai-metric">
+                    <div class="ai-metric-value" style="color: #34D399;">{{ ai_metrics.screened_count }}</div>
+                    <div class="ai-metric-label">Screened</div>
+                </div>
+                <div class="ai-metric">
+                    <div class="ai-metric-value" style="color: #FCD34D;">{{ ai_metrics.pending_count }}</div>
+                    <div class="ai-metric-label">Pending</div>
+                </div>
+                <div class="ai-metric">
+                    <div class="ai-metric-value" style="color: #FB7185;">{{ ai_metrics.top_candidates }}</div>
+                    <div class="ai-metric-label">Score ≥75</div>
+                </div>
+            </div>
+            <div style="padding: 0 1.25rem 1.25rem;">
+                <div class="insight-box">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem;">
+                        <i data-lucide="lightbulb" style="width: 13px; height: 13px; color: #FCD34D; flex-shrink: 0;"></i>
+                        <span style="font-weight: 600; font-size: 0.78rem; color: var(--text-main);">Recommendation</span>
+                    </div>
+                    {% if ai_metrics.pending_count > 0 %}
+                    <span>Screen your <strong style="color: var(--text-main);">{{ ai_metrics.pending_count }} unscreened resumes</strong> to surface the best candidates faster.</span>
+                    {% elif ai_metrics.top_candidates > 0 %}
+                    <span>You have <strong style="color: var(--text-main);">{{ ai_metrics.top_candidates }} top-scoring candidates</strong> — consider moving them to interview.</span>
+                    {% elif ai_metrics.screened_count > 0 %}
+                    <span>All resumes screened ✓ — focus on interviewing your <strong style="color: var(--text-main);">shortlisted candidates</strong>.</span>
+                    {% else %}
+                    <span>Upload resumes to your active jobs to begin AI-powered screening.</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Weekly Applications Trend -->
+        {% if weekly_trend %}
+        <div class="section-card">
+            <div class="section-card-header">
+                <span class="section-card-title">Weekly Applications</span>
+                <span class="badge badge-muted" style="font-size: 0.65rem;">Last 4 weeks</span>
+            </div>
+            <div style="padding: 1rem 1.25rem 1.25rem;">
+                <div style="display: flex; align-items: flex-end; justify-content: space-around; height: 80px; gap: 0.5rem; margin-bottom: 0.5rem;">
+                    {% for w in weekly_trend %}
+                    <div style="display: flex; flex-direction: column; align-items: center; gap: 0.25rem; flex: 1;">
+                        <div style="font-size: 0.65rem; color: var(--text-muted); margin-bottom: 0.15rem;">{{ w.count }}</div>
+                        <div style="width: 100%; border-radius: 4px 4px 0 0; transition: height 0.3s;
+                            background: linear-gradient(to top, #6366F1, #818CF8);
+                            height: {{ w.height }}px; min-height: 4px;"></div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div style="display: flex; justify-content: space-around;">
+                    {% for w in weekly_trend %}
+                    <div style="flex: 1; text-align: center; font-size: 0.65rem; color: var(--text-muted);">{{ w.label }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Right column -->
+    <div style="display: flex; flex-direction: column; gap: 1rem;">
+
+        <!-- Active Jobs -->
+        <div class="section-card">
+            <div class="section-card-header">
+                <span class="section-card-title">Active Jobs</span>
+                <a href="{% url 'hiring:job_list' %}" class="link-muted">View all <i data-lucide="arrow-right" style="width: 12px; height: 12px;"></i></a>
+            </div>
+            <div class="section-card-body">
+                {% for job in jobs %}
+                <a href="{% url 'hiring:job_detail' job.pk %}" class="data-row" style="text-decoration: none; color: inherit;">
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.875rem; margin-bottom: 0.15rem;">{{ job.title }}</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">{{ job.location|default:"Remote" }} · {{ job.get_work_type_display }}</div>
+                    </div>
+                    <div style="text-align: right; flex-shrink: 0;">
+                        <div style="font-size: 0.875rem; font-weight: 700; color: #22D3EE;">{{ job.application_count }}</div>
+                        <div style="font-size: 0.65rem; color: var(--text-muted);">apps</div>
+                    </div>
+                </a>
+                {% empty %}
+                <div style="padding: 2.5rem 1.5rem; text-align: center;">
+                    <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(99,102,241,0.1); display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem;">
+                        <i data-lucide="briefcase" style="color: var(--primary); width: 20px;"></i>
+                    </div>
+                    <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1rem;">No jobs posted yet.</p>
+                    <a href="{% url 'hiring:job_create' %}" class="btn-ghost">Create first job</a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Recent Applications -->
+        <div class="section-card">
+            <div class="section-card-header">
+                <span class="section-card-title">Recent Applications</span>
+                <span class="badge badge-muted">{{ stats.total_applications }} total</span>
+            </div>
+            <div class="section-card-body">
+                {% for app in recent_apps %}
+                <div class="data-row">
+                    <div style="display: flex; align-items: center; gap: 0.75rem;">
+                        <div class="avatar" style="background: linear-gradient(135deg, hsl({{ app.candidate_name|length|add:"200" }}, 60%, 45%), hsl({{ app.candidate_name|length|add:"240" }}, 70%, 55%));">{{ app.candidate_name|first|upper }}</div>
+                        <div>
+                            <div style="font-size: 0.875rem; font-weight: 600;">{{ app.candidate_name }}</div>
+                            <div style="font-size: 0.72rem; color: var(--text-muted);">{{ app.job.title }}</div>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        {% if app.ai_score %}
+                        <span class="score-chip {% if app.ai_score >= 75 %}score-high{% elif app.ai_score >= 50 %}score-mid{% else %}score-low{% endif %}">{{ app.ai_score|floatformat:0 }}</span>
+                        {% endif %}
+                        <span class="badge {% if app.status == 'SHORTLISTED' %}badge-green{% elif app.status == 'REJECTED' %}badge-rose{% elif app.status == 'HIRED' %}badge-violet{% else %}badge-muted{% endif %}">{{ app.status|lower }}</span>
+                    </div>
+                </div>
+                {% empty %}
+                <div style="padding: 2rem 1.5rem; text-align: center; color: var(--text-muted); font-size: 0.875rem;">No applications yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

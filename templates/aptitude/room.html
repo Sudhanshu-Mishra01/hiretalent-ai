@@ -1,0 +1,389 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aptitude Test — {{ test.title }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    <script src="{% static 'js/lucide.min.js' %}"></script>
+    {% if test.proctor_enabled %}
+    <script defer src="{% static 'js/face-api.min.js' %}"></script>
+    {% endif %}
+    {{ questions|json_script:"questions-data" }}
+    <style>
+        :root { --primary:#6366F1; --bg:#07091a; --text:#F1F5F9; --text-muted:#94A3B8; --border:rgba(255,255,255,0.1); }
+        * { box-sizing:border-box; }
+        html, body { margin:0; padding:0; min-height:100vh; }
+        body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text);
+            background-image: radial-gradient(circle at 20% 0%, rgba(99,102,241,0.10), transparent 50%);
+        }
+        .topbar { display:flex; align-items:center; justify-content:space-between; padding:0.75rem 1.5rem; border-bottom:1px solid var(--border); background:rgba(0,0,0,0.3); backdrop-filter:blur(10px); position:sticky; top:0; z-index:50; }
+        .brand { display:flex; align-items:center; gap:0.55rem; font-family:'Syne',sans-serif; font-weight:800; }
+        .brand-icon { width:26px; height:26px; border-radius:7px; background:linear-gradient(135deg, #6366F1, #06B6D4); display:flex; align-items:center; justify-content:center; }
+        .timer { display:inline-flex; align-items:center; gap:0.4rem; padding:0.4rem 0.875rem; background:rgba(99,102,241,0.15); border:1px solid rgba(99,102,241,0.3); border-radius:100px; font-size:0.85rem; font-weight:700; color:#a5b4fc; }
+        .timer.warn { background:rgba(245,158,11,0.15); border-color:rgba(245,158,11,0.4); color:#FCD34D; }
+        .timer.danger { background:rgba(244,63,94,0.15); border-color:rgba(244,63,94,0.4); color:#FB7185; animation: pulse 1.4s infinite; }
+        @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.6; } }
+        .layout { display:grid; grid-template-columns: 1fr 220px; gap:1.5rem; padding:1.5rem; max-width:1200px; margin:0 auto; }
+        @media (max-width:900px) { .layout { grid-template-columns:1fr; padding:1rem; } }
+        .question-card { background:rgba(15,23,42,0.5); border:1px solid var(--border); border-radius:14px; padding:1.5rem; margin-bottom:1rem; }
+        .q-num { font-size:0.7rem; color:var(--primary); font-weight:700; letter-spacing:0.08em; text-transform:uppercase; margin-bottom:0.5rem; }
+        .q-text { font-size:1.1rem; font-weight:600; line-height:1.5; margin:0 0 1.25rem; }
+        .opt {
+            display:flex; align-items:center; gap:0.75rem; padding:0.875rem 1rem;
+            background:rgba(255,255,255,0.025); border:1px solid var(--border); border-radius:10px;
+            margin-bottom:0.5rem; cursor:pointer; transition:all 0.15s; user-select:none;
+        }
+        .opt:hover { border-color:rgba(99,102,241,0.4); background:rgba(99,102,241,0.04); }
+        .opt.selected { border-color:var(--primary); background:rgba(99,102,241,0.1); }
+        .opt-radio { width:18px; height:18px; border-radius:50%; border:2px solid var(--border); flex-shrink:0; position:relative; }
+        .opt-radio.checkbox { border-radius:4px; }
+        .opt.selected .opt-radio { border-color:var(--primary); }
+        .opt.selected .opt-radio::after {
+            content:''; position:absolute; top:3px; left:3px; width:8px; height:8px; border-radius:50%; background:var(--primary);
+        }
+        .opt.selected .opt-radio.checkbox::after { border-radius:2px; }
+        .opt-text { flex:1; font-size:0.92rem; line-height:1.5; }
+        .text-input { width:100%; background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:10px; padding:0.75rem 1rem; color:var(--text); font-family:inherit; font-size:0.95rem; outline:none; }
+        .text-input:focus { border-color:var(--primary); }
+        .nav-row { display:flex; justify-content:space-between; gap:0.5rem; margin-top:1rem; }
+        .btn { display:inline-flex; align-items:center; gap:0.4rem; padding:0.65rem 1.25rem; border-radius:10px; border:none; cursor:pointer; font-family:inherit; font-size:0.85rem; font-weight:700; transition:all 0.15s; }
+        .btn-prim { background:linear-gradient(135deg, #6366F1, #818CF8); color:white; box-shadow:0 6px 18px rgba(99,102,241,0.4); }
+        .btn-prim:disabled { opacity:0.5; cursor:not-allowed; box-shadow:none; }
+        .btn-ghost { background:rgba(255,255,255,0.06); color:var(--text-muted); border:1px solid var(--border); }
+        .btn-submit { background:linear-gradient(135deg, #10B981, #34D399); color:white; box-shadow:0 6px 18px rgba(16,185,129,0.4); }
+        .side { background:rgba(15,23,42,0.5); border:1px solid var(--border); border-radius:14px; padding:1rem; height:fit-content; position:sticky; top:5rem; }
+        .side-title { font-size:0.65rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.06em; font-weight:600; margin-bottom:0.75rem; }
+        .q-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:0.4rem; }
+        .q-btn { aspect-ratio:1; border:1px solid var(--border); background:rgba(255,255,255,0.02); border-radius:6px; color:var(--text-muted); font-size:0.7rem; font-weight:700; cursor:pointer; transition:all 0.15s; font-family:inherit; }
+        .q-btn:hover { border-color:var(--primary); color:var(--text); }
+        .q-btn.answered { background:rgba(16,185,129,0.15); border-color:rgba(16,185,129,0.35); color:#34D399; }
+        .q-btn.current { border-color:var(--primary); background:rgba(99,102,241,0.18); color:#a5b4fc; }
+        .cam-tile { width:100%; aspect-ratio:16/9; background:black; border-radius:8px; overflow:hidden; margin-bottom:0.75rem; position:relative; border:1px solid var(--border); }
+        .cam-tile video { width:100%; height:100%; object-fit:cover; transform:scaleX(-1); }
+        .cam-status { position:absolute; bottom:6px; right:6px; display:flex; align-items:center; gap:0.25rem; background:rgba(0,0,0,0.7); padding:2px 7px; border-radius:100px; font-size:0.6rem; }
+        .cam-dot { width:5px; height:5px; border-radius:50%; }
+        .ok { background:#34D399; } .warn { background:#FCD34D; } .err { background:#FB7185; }
+        .toast { position:fixed; top:4rem; left:50%; transform:translateX(-50%) translateY(-100px); background:rgba(244,63,94,0.95); color:white; padding:0.7rem 1.25rem; border-radius:100px; font-size:0.85rem; font-weight:600; box-shadow:0 12px 30px rgba(0,0,0,0.4); z-index:100; transition:transform 0.35s cubic-bezier(.34,1.56,.64,1); }
+        .toast.show { transform:translateX(-50%) translateY(0); }
+        .submit-overlay { position:fixed; inset:0; background:rgba(7,9,26,0.95); z-index:200; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.25rem; backdrop-filter:blur(8px); }
+        .spinner { width:36px; height:36px; border:3px solid rgba(255,255,255,0.1); border-top-color:var(--primary); border-radius:50%; animation:spin 0.8s linear infinite; }
+        @keyframes spin { to { transform:rotate(360deg); } }
+        .complete-screen { position:fixed; inset:0; background:var(--bg); z-index:300; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:2rem; text-align:center; }
+        .complete-icon { width:76px; height:76px; border-radius:24px; background:linear-gradient(135deg, #10B981, #34D399); display:flex; align-items:center; justify-content:center; font-size:36px; margin-bottom:1.5rem; }
+    </style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<div id="submit-overlay" class="submit-overlay" style="display:none;">
+    <div class="spinner"></div>
+    <div id="submit-msg" style="font-size:0.9rem; color:var(--text-muted);">Submitting your test…</div>
+</div>
+
+<div id="complete-screen" class="complete-screen" style="display:none;">
+    <div class="complete-icon">✓</div>
+    <h1 style="font-family:'Syne',sans-serif; font-size:1.75rem; margin:0 0 0.5rem;">Test Submitted</h1>
+    <p id="complete-msg" style="color:var(--text-muted); max-width:480px;">Thank you for completing the test.</p>
+    <p style="color:var(--text-muted); margin-top:1.5rem; font-size:0.8rem;">You can close this tab.</p>
+</div>
+
+<div class="topbar">
+    <div class="brand"><div class="brand-icon"><i data-lucide="layers" style="color:white;width:14px;"></i></div> {{ test.title|truncatechars:40 }}</div>
+    <div style="display:flex; align-items:center; gap:1rem;">
+        <span style="font-size:0.78rem; color:var(--text-muted);">{{ assignment.candidate_name }}</span>
+        <span id="timer" class="timer"><i data-lucide="clock" style="width:13px;"></i> <span id="timer-text">--:--</span></span>
+    </div>
+</div>
+
+<div class="layout">
+
+    <!-- Main: one question at a time -->
+    <div id="question-area">
+        <!-- Rendered by JS -->
+    </div>
+
+    <!-- Sidebar -->
+    <div class="side">
+        {% if test.proctor_enabled %}
+        <div class="cam-tile">
+            <video id="cam" autoplay muted playsinline></video>
+            <div class="cam-status"><span class="cam-dot ok" id="cam-dot"></span><span id="cam-text">live</span></div>
+        </div>
+        {% endif %}
+
+        <div class="side-title">Questions</div>
+        <div class="q-grid" id="q-grid"></div>
+
+        <button id="btn-submit" class="btn btn-submit" style="width:100%; margin-top:1rem; justify-content:center;">
+            <i data-lucide="check-circle" style="width:14px;"></i> Submit Test
+        </button>
+    </div>
+</div>
+
+<script>
+const TOKEN = "{{ assignment.invite_token }}";
+const QUESTIONS = JSON.parse(document.getElementById('questions-data').textContent || '[]');
+const DURATION_MS = {{ test.duration_minutes }} * 60 * 1000;
+const PROCTOR_ENABLED = {{ test.proctor_enabled|yesno:'true,false' }};
+const STARTED_AT = new Date("{{ assignment.started_at|date:'c' }}").getTime() || Date.now();
+
+const URLS = {
+    answer: `/aptitude/api/${TOKEN}/answer/`,
+    event:  `/aptitude/api/${TOKEN}/event/`,
+    submit: `/aptitude/api/${TOKEN}/submit/`,
+};
+
+const state = {
+    currentIdx: 0,
+    answers: {}, // {qId: answer}
+    submitted: false,
+    flagged: 0,
+    lastEventTime: {},
+    camStream: null,
+};
+
+const $ = id => document.getElementById(id);
+
+function showToast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+function captureWebcamThumb() {
+    try {
+        const video = document.getElementById('cam');
+        if (!video || video.readyState < 2) return null;
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 192;
+        const ctx = canvas.getContext('2d');
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/jpeg', 0.55);
+    } catch (e) {
+        return null;
+    }
+}
+
+function reportEvent(eventType, severity = 'LOW', metadata = {}) {
+    const now = Date.now();
+    if (state.lastEventTime[eventType] && now - state.lastEventTime[eventType] < 4000) return;
+    state.lastEventTime[eventType] = now;
+    state.flagged++;
+    const thumb = captureWebcamThumb();
+    if (thumb) metadata.screenshot = thumb;
+    fetch(URLS.event, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event_type: eventType, severity, metadata }),
+    }).then(r => r.json()).then(data => {
+        if (data.should_warn) showToast('⚠ Suspicious activity detected. Please stay on this tab and keep your face visible.');
+        if (data.should_terminate) { showToast('Test being auto-submitted due to repeated violations.'); setTimeout(submitTest, 2000); }
+    }).catch(() => {});
+}
+
+function saveAnswer(qId, answer) {
+    state.answers[qId] = answer;
+    fetch(URLS.answer, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question_id: qId, answer }),
+    }).catch(() => {});
+}
+
+function renderQuestion() {
+    const q = QUESTIONS[state.currentIdx];
+    const area = $('question-area');
+    const given = state.answers[q.id];
+
+    let inputHtml = '';
+    if (q.question_type === 'SINGLE_CHOICE' || q.question_type === 'MULTI_CHOICE') {
+        const isMulti = q.question_type === 'MULTI_CHOICE';
+        const isSelected = (oid) => isMulti ? (Array.isArray(given) && given.includes(oid)) : (given === oid);
+        inputHtml = (q.options || []).map(o => `
+            <div class="opt ${isSelected(o.id) ? 'selected' : ''}" onclick="selectOption(${q.id}, ${o.id}, ${isMulti})">
+                <div class="opt-radio ${isMulti ? 'checkbox' : ''}"></div>
+                <div class="opt-text">${escapeHtml(o.text)}</div>
+            </div>
+        `).join('');
+    } else if (q.question_type === 'SHORT_TEXT') {
+        inputHtml = `<input type="text" class="text-input" placeholder="Type your answer…" value="${escapeHtml(given || '')}" oninput="saveAnswer(${q.id}, this.value)">`;
+    } else if (q.question_type === 'NUMBER') {
+        inputHtml = `<input type="number" class="text-input" placeholder="Enter a number…" value="${escapeHtml(given || '')}" oninput="saveAnswer(${q.id}, this.value)">`;
+    }
+
+    area.innerHTML = `
+        <div class="question-card">
+            <div class="q-num">Question ${state.currentIdx + 1} of ${QUESTIONS.length}</div>
+            <h2 class="q-text">${escapeHtml(q.question_text)}</h2>
+            ${inputHtml}
+            <div class="nav-row">
+                <button class="btn btn-ghost" onclick="navQuestion(-1)" ${state.currentIdx === 0 ? 'disabled' : ''}>
+                    <i data-lucide="arrow-left" style="width:13px;"></i> Previous
+                </button>
+                ${state.currentIdx === QUESTIONS.length - 1
+                    ? `<button class="btn btn-submit" onclick="confirmSubmit()"><i data-lucide="check-circle" style="width:13px;"></i> Review & Submit</button>`
+                    : `<button class="btn btn-prim" onclick="navQuestion(1)">Next <i data-lucide="arrow-right" style="width:13px;"></i></button>`
+                }
+            </div>
+        </div>
+    `;
+    lucide.createIcons();
+    renderGrid();
+}
+
+function selectOption(qId, optId, isMulti) {
+    if (isMulti) {
+        const arr = Array.isArray(state.answers[qId]) ? [...state.answers[qId]] : [];
+        const idx = arr.indexOf(optId);
+        if (idx === -1) arr.push(optId); else arr.splice(idx, 1);
+        saveAnswer(qId, arr);
+    } else {
+        saveAnswer(qId, optId);
+    }
+    renderQuestion();
+}
+
+function navQuestion(delta) {
+    const next = state.currentIdx + delta;
+    if (next < 0 || next >= QUESTIONS.length) return;
+    state.currentIdx = next;
+    renderQuestion();
+}
+
+function jumpTo(idx) {
+    state.currentIdx = idx;
+    renderQuestion();
+}
+
+function renderGrid() {
+    const grid = $('q-grid');
+    grid.innerHTML = QUESTIONS.map((q, i) => {
+        const answered = state.answers[q.id] !== undefined && state.answers[q.id] !== '' && !(Array.isArray(state.answers[q.id]) && state.answers[q.id].length === 0);
+        const isCurrent = i === state.currentIdx;
+        return `<button class="q-btn ${answered ? 'answered' : ''} ${isCurrent ? 'current' : ''}" onclick="jumpTo(${i})">${i + 1}</button>`;
+    }).join('');
+}
+
+function escapeHtml(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function confirmSubmit() {
+    const unanswered = QUESTIONS.filter(q => {
+        const v = state.answers[q.id];
+        return v === undefined || v === '' || (Array.isArray(v) && v.length === 0);
+    }).length;
+    const msg = unanswered > 0
+        ? `You have ${unanswered} unanswered question${unanswered > 1 ? 's' : ''}. Submit anyway?`
+        : 'Submit your test? You cannot change answers after submitting.';
+    if (confirm(msg)) submitTest();
+}
+
+async function submitTest() {
+    if (state.submitted) return;
+    state.submitted = true;
+    $('submit-overlay').style.display = 'flex';
+    try {
+        const res = await fetch(URLS.submit, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        const data = await res.json();
+        $('submit-overlay').style.display = 'none';
+        $('complete-screen').style.display = 'flex';
+        if (data.show_results && data.score !== undefined) {
+            $('complete-msg').innerHTML = `Your score: <strong style="color:#34D399;font-size:1.5rem;">${Math.round(data.score)}%</strong>`;
+        }
+    } catch (e) {
+        $('submit-msg').textContent = 'Error submitting — please refresh and try again.';
+    }
+    if (state.camStream) state.camStream.getTracks().forEach(t => t.stop());
+}
+
+// Timer
+function updateTimer() {
+    const elapsed = Date.now() - STARTED_AT;
+    const remaining = Math.max(0, DURATION_MS - elapsed);
+    const m = Math.floor(remaining / 60000);
+    const s = Math.floor((remaining % 60000) / 1000);
+    $('timer-text').textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    const timerEl = $('timer');
+    if (remaining < 60000) timerEl.className = 'timer danger';
+    else if (remaining < 5 * 60000) timerEl.className = 'timer warn';
+    if (remaining <= 0 && !state.submitted) submitTest();
+}
+
+// ── Proctoring ────────────────────────────────────────────────
+async function setupProctoring() {
+    if (!PROCTOR_ENABLED) return;
+    try {
+        state.camStream = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240 }, audio: false });
+        $('cam').srcObject = state.camStream;
+    } catch (e) {
+        showToast('Camera access required for proctored test.');
+        return;
+    }
+    try {
+        const modelUrl = "{% static 'face-models' %}";
+        await Promise.all([
+            faceapi.nets.tinyFaceDetector.loadFromUri(modelUrl),
+        ]);
+        const video = $('cam');
+        let lastMissing = 0;
+        setInterval(async () => {
+            if (!video || video.readyState < 2) return;
+            const dets = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 }));
+            if (dets.length === 0) {
+                $('cam-dot').className = 'cam-dot err';
+                $('cam-text').textContent = 'no face';
+                if (Date.now() - lastMissing > 2000) { lastMissing = Date.now(); reportEvent('FACE_NOT_DETECTED', 'MED'); }
+            } else if (dets.length > 1) {
+                $('cam-dot').className = 'cam-dot err';
+                $('cam-text').textContent = `${dets.length} faces`;
+                reportEvent('MULTIPLE_FACES', 'HIGH');
+            } else {
+                $('cam-dot').className = 'cam-dot ok';
+                $('cam-text').textContent = 'live';
+                lastMissing = 0;
+            }
+        }, 2000);
+    } catch (e) { console.warn('face-api error:', e); }
+}
+
+function setupBehaviorMonitors() {
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') reportEvent('TAB_SWITCH', 'HIGH');
+    });
+    window.addEventListener('blur', () => reportEvent('TAB_SWITCH', 'HIGH'));
+    document.addEventListener('copy', () => reportEvent('COPY_DETECTED', 'LOW'));
+    document.addEventListener('paste', () => reportEvent('PASTE_DETECTED', 'MED'));
+    document.addEventListener('contextmenu', (e) => { e.preventDefault(); reportEvent('RIGHT_CLICK', 'LOW'); });
+    // Block dev tools shortcut (best effort)
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'C' || e.key === 'J'))) {
+            e.preventDefault();
+            reportEvent('DEV_TOOLS', 'HIGH');
+        }
+    });
+    window.addEventListener('beforeunload', (e) => {
+        if (!state.submitted) { e.preventDefault(); e.returnValue = 'Leaving will not submit your test.'; }
+    });
+}
+
+// Boot
+document.addEventListener('DOMContentLoaded', async () => {
+    lucide.createIcons();
+    renderQuestion();
+    updateTimer();
+    setInterval(updateTimer, 1000);
+    setupBehaviorMonitors();
+    await setupProctoring();
+    $('btn-submit').addEventListener('click', confirmSubmit);
+});
+</script>
+</body>
+</html>

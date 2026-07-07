@@ -1,0 +1,59 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block title %}Cost Analysis — Super Admin{% endblock %}
+
+{% block dashboard_content %}
+<div class="page-header" style="margin-bottom:1.5rem;">
+    <div>
+        <h1>Cost Analysis</h1>
+        <p>Revenue vs estimated Groq spend, per organization</p>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.875rem;margin-bottom:1.5rem;">
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1.25rem;">
+        <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Revenue</div>
+        <div style="font-family:'Syne',sans-serif;font-size:1.7rem;font-weight:800;color:#34D399;letter-spacing:-0.04em;margin-top:0.5rem;">${{ totals.revenue|floatformat:0 }}</div>
+    </div>
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1.25rem;">
+        <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Est. Groq Cost</div>
+        <div style="font-family:'Syne',sans-serif;font-size:1.7rem;font-weight:800;color:#FB7185;letter-spacing:-0.04em;margin-top:0.5rem;">${{ totals.groq_cost|floatformat:2 }}</div>
+    </div>
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1.25rem;">
+        <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Gross Margin</div>
+        <div style="font-family:'Syne',sans-serif;font-size:1.7rem;font-weight:800;color:{% if totals.margin >= 0 %}#34D399{% else %}#FB7185{% endif %};letter-spacing:-0.04em;margin-top:0.5rem;">${{ totals.margin|floatformat:0 }}</div>
+    </div>
+</div>
+
+<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:14px;overflow:hidden;">
+    <table style="width:100%;border-collapse:collapse;font-size:0.82rem;">
+        <thead>
+            <tr style="background:var(--bg-input);">
+                <th style="text-align:left;padding:0.65rem 1rem;font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;">Organization</th>
+                <th style="text-align:right;padding:0.65rem 1rem;font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;">Tokens</th>
+                <th style="text-align:right;padding:0.65rem 1rem;font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;">Revenue</th>
+                <th style="text-align:right;padding:0.65rem 1rem;font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;">Est. AI Cost</th>
+                <th style="text-align:right;padding:0.65rem 1rem;font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;">Margin</th>
+                <th style="text-align:right;padding:0.65rem 1rem;font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;">%</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in rows %}
+            <tr style="border-top:1px solid var(--border);">
+                <td style="padding:0.6rem 1rem;"><a href="{% url 'dashboard:sa_org_detail' r.org.pk %}" style="color:var(--text-main);font-weight:600;text-decoration:none;">{{ r.org.name }}</a></td>
+                <td style="padding:0.6rem 1rem;text-align:right;">{{ r.tokens }}</td>
+                <td style="padding:0.6rem 1rem;text-align:right;font-weight:700;color:#34D399;">${{ r.revenue|floatformat:0 }}</td>
+                <td style="padding:0.6rem 1rem;text-align:right;color:#FB7185;">${{ r.groq_cost_est|floatformat:2 }}</td>
+                <td style="padding:0.6rem 1rem;text-align:right;font-weight:700;color:{% if r.margin >= 0 %}#34D399{% else %}#FB7185{% endif %};">${{ r.margin|floatformat:0 }}</td>
+                <td style="padding:0.6rem 1rem;text-align:right;color:{% if r.margin_pct >= 70 %}#34D399{% elif r.margin_pct >= 0 %}#FCD34D{% else %}#FB7185{% endif %};">{% if r.revenue %}{{ r.margin_pct|floatformat:0 }}%{% else %}—{% endif %}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" style="padding:3rem;text-align:center;color:var(--text-muted);">No orgs yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<p style="font-size:0.7rem;color:var(--text-muted);margin-top:1rem;line-height:1.6;">
+    Estimated using ≈2,000 Groq tokens per platform token at $0.0000008 / token. Treat figures as directional — pair with the Groq billing dashboard for hard numbers.
+</p>
+{% endblock %}
