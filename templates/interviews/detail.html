@@ -256,6 +256,33 @@
             </form>
         </div>
 
+        {% if interview.status == 'SCHEDULED' or interview.status == 'IN_PROGRESS' %}
+        <!-- Regenerate Questions -->
+        <div class="q-card">
+            <div style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.5rem;">
+                AI Questions
+                {% if not interview.questions %}
+                <span style="background: rgba(244,63,94,0.15); color: #FB7185; font-size: 0.6rem; padding: 2px 8px; border-radius: 100px; font-weight: 700;">⚠ MISSING</span>
+                {% else %}
+                <span style="background: rgba(16,185,129,0.15); color: #34D399; font-size: 0.6rem; padding: 2px 8px; border-radius: 100px; font-weight: 700;">{{ interview.questions|length }} Qs</span>
+                {% endif %}
+            </div>
+            {% if not interview.questions %}
+            <div style="font-size: 0.78rem; color: #FB7185; margin-bottom: 0.6rem; line-height: 1.5;">
+                Questions failed to generate. The candidate cannot start the interview until questions are available.
+            </div>
+            {% endif %}
+            <form method="POST" action="{% url 'interviews:regenerate_questions' interview.pk %}">
+                {% csrf_token %}
+                <button type="submit" onclick="return confirm('This will replace all existing questions with newly generated ones. Continue?');"
+                    style="width: 100%; background: {% if not interview.questions %}linear-gradient(135deg, #6366F1, #818CF8){% else %}var(--bg-input){% endif %}; border: 1px solid {% if not interview.questions %}transparent{% else %}var(--border){% endif %}; border-radius: 8px; padding: 0.55rem; font-size: 0.78rem; color: {% if not interview.questions %}white{% else %}var(--text-main){% endif %}; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.4rem; font-weight: {% if not interview.questions %}700{% else %}400{% endif %};">
+                    <i data-lucide="refresh-cw" style="width: 13px;"></i>
+                    {% if not interview.questions %}Generate Questions{% else %}Regenerate Questions{% endif %}
+                </button>
+            </form>
+        </div>
+        {% endif %}
+
         {% if interview.status == 'SCHEDULED' %}
         <!-- Cancel -->
         <form method="POST" action="{% url 'interviews:cancel' interview.pk %}">

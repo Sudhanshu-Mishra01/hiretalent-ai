@@ -44,7 +44,7 @@ class InterviewSession(models.Model):
     interview_notes = models.TextField(blank=True, help_text='Optional notes from recruiter shown to AI when generating questions')
 
     # AI-generated content
-    questions = models.JSONField(default=list, help_text='Pre-generated questions as list of dicts')
+    questions = models.JSONField(default=list, help_text='Dynamically generated questions — seed + adaptive follow-ups')
     responses = models.JSONField(default=list, help_text='Candidate answers + AI scores per question')
     evaluation = models.JSONField(null=True, blank=True, help_text='Final aggregated AI evaluation')
 
@@ -143,6 +143,7 @@ class CheatingEvent(models.Model):
         ('SCREEN_SHARE_STOPPED', 'Screen Share Stopped'),
         ('UNUSUAL_CURSOR', 'Unusual Cursor Movement'),
         ('SUDDEN_SCREEN_CHANGE', 'Sudden Screen Change'),
+        ('OBJECT_DETECTED', 'Suspicious Object Detected'),
     ]
 
     SEVERITY_CHOICES = [

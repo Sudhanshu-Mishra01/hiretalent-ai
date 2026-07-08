@@ -8,6 +8,9 @@
     <script src="{% static 'js/lucide.min.js' %}"></script>
     <!-- face-api.js for cheating detection -->
     <script defer src="{% static 'js/face-api.min.js' %}"></script>
+    <!-- TensorFlow.js + COCO-SSD for object detection (phone, book, etc.) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
     {{ questions|json_script:"questions-data" }}
     <style>
         :root { --primary: #6366F1; --bg: #07091a; --text: #F1F5F9; --text-muted: #94A3B8; --border: rgba(255,255,255,0.1); }
@@ -171,7 +174,9 @@
     <div class="stage">
         <!-- Question pane -->
         <div class="question-pane">
-            <div class="q-counter">Question <span id="q-num">1</span> of <span id="q-total">0</span></div>
+            <div class="q-counter">
+                Question <span id="q-num">1</span>
+            </div>
             <span class="q-type" id="q-type">TECHNICAL</span>
             <h2 class="q-text" id="q-text">Loading question…</h2>
             <div class="q-criteria" id="q-criteria" style="display:none;"></div>
@@ -214,6 +219,10 @@
                 <div class="monitor-row">
                     <span class="monitor-label"><i data-lucide="layout" style="width:11px;"></i> Tab</span>
                     <span id="m-tab">focused</span>
+                </div>
+                <div class="monitor-row">
+                    <span class="monitor-label"><i data-lucide="smartphone" style="width:11px;"></i> Objects</span>
+                    <span id="m-objects" style="color: #34D399;">clear</span>
                 </div>
                 <div class="monitor-row">
                     <span class="monitor-label"><i data-lucide="alert-octagon" style="width:11px;"></i> Flags</span>
@@ -532,6 +541,51 @@ function setupVisibilityMonitor() {
 }
 
 // ──────────────────────────────────────────────────────────────
+// Object detection (COCO-SSD) — phones, books, etc.
+// ──────────────────────────────────────────────────────────────
+const SUSPICIOUS_OBJECTS = new Set([
+    'cell phone', 'book', 'remote', 'tablet',
+]);
+let cocoModel = null;
+let objectDetectorInterval = null;
+
+async function setupObjectDetector() {
+    if (typeof cocoSsd === 'undefined') {
+        console.warn('COCO-SSD not loaded — object detection disabled.');
+        return;
+    }
+    try {
+        cocoModel = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
+        console.log('COCO-SSD model loaded for object detection.');
+
+        const video = $('cam-video');
+        objectDetectorInterval = setInterval(async () => {
+            if (!video || video.readyState < 2 || !cocoModel) return;
+            try {
+                const predictions = await cocoModel.detect(video, 5, 0.45);
+                const found = predictions.filter(p => SUSPICIOUS_OBJECTS.has(p.class));
+                if (found.length > 0) {
+                    const names = [...new Set(found.map(p => p.class))];
+                    $('m-objects').textContent = names.join(', ');
+                    $('m-objects').style.color = '#FB7185';
+                    showWarning(`⚠ Suspicious object detected: ${names.join(', ')}. Please remove it immediately.`, 5000);
+                    reportEvent('OBJECT_DETECTED', 'HIGH', {
+                        objects: found.map(p => ({ class: p.class, score: Math.round(p.score * 100) })),
+                    });
+                } else {
+                    $('m-objects').textContent = 'clear';
+                    $('m-objects').style.color = '#34D399';
+                }
+            } catch (e) {
+                // Detection frame error — skip silently
+            }
+        }, 2500);
+    } catch (e) {
+        console.warn('Object detector unavailable:', e);
+    }
+}
+
+// ──────────────────────────────────────────────────────────────
 // Question flow
 // ──────────────────────────────────────────────────────────────
 function loadQuestion(idx) {
@@ -546,7 +600,6 @@ function loadQuestion(idx) {
 
     const q = QUESTIONS[idx];
     $('q-num').textContent = idx + 1;
-    $('q-total').textContent = QUESTIONS.length;
     $('q-text').textContent = q.question;
     $('q-criteria').textContent = q.evaluation_criteria || '';
     $('q-criteria').style.display = q.evaluation_criteria ? 'block' : 'none';
@@ -561,7 +614,6 @@ function loadQuestion(idx) {
     delete tEl.dataset.edited;
     renderTranscript();
     $('btn-next').disabled = true;
-    $('progress-fill').style.width = `${((idx + 1) / QUESTIONS.length) * 100}%`;
 
     // Speak after a brief beat, then start recognition + audio recording
     setTimeout(() => speakQuestion(q.question), 400);
@@ -586,16 +638,36 @@ async function submitCurrentAnswer() {
     if (audioBlob) formData.append('audio', audioBlob, `q${q.id}.webm`);
 
     try {
-        await fetch(URLS.answer, { method: 'POST', body: formData });
+        const res = await fetch(URLS.answer, { method: 'POST', body: formData });
+        return await res.json();
     } catch (e) {
         console.warn('Answer submission failed:', e);
+        return null;
     }
 }
 
 async function nextQuestion() {
     $('btn-next').disabled = true;
-    await submitCurrentAnswer();
-    loadQuestion(currentQIdx + 1);
+    setLoading('AI is preparing your next question…');
+    const result = await submitCurrentAnswer();
+    setLoading('');
+
+    if (result && result.interview_done) {
+        completeInterview();
+        return;
+    }
+
+    if (result && result.next_question) {
+        QUESTIONS.push(result.next_question);
+        loadQuestion(currentQIdx + 1);
+    } else {
+        // Fallback: if AI fails to return next question, try to proceed if we have a backlog, else end
+        if (currentQIdx + 1 < QUESTIONS.length) {
+             loadQuestion(currentQIdx + 1);
+        } else {
+             completeInterview();
+        }
+    }
 }
 
 async function completeInterview() {
@@ -622,8 +694,14 @@ function startElapsed() {
         const m = String(Math.floor(sec / 60)).padStart(2, '0');
         const s = String(sec % 60).padStart(2, '0');
         $('elapsed').textContent = `${m}:${s}`;
+        
+        // Update progress bar based on time instead of question count
+        const totalDurationSecs = {{ interview.duration_minutes }} * 60;
+        const pct = Math.min(100, (sec / totalDurationSecs) * 100);
+        $('progress-fill').style.width = `${pct}%`;
+
         // Auto-end at duration limit
-        if (sec >= {{ interview.duration_minutes }} * 60) completeInterview();
+        if (sec >= totalDurationSecs) completeInterview();
     }, 1000);
 }
 
@@ -639,7 +717,10 @@ async function boot() {
     setLoading('Requesting camera and screen access…');
     await setupMedia();
     setLoading('Loading monitoring models…');
-    await setupFaceMonitor();
+    await Promise.all([
+        setupFaceMonitor(),
+        setupObjectDetector(),
+    ]);
     setupVisibilityMonitor();
     setupSpeechRecognition();
     setLoading('');

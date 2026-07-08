@@ -4,7 +4,7 @@ from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
-from datetime import timedelta
+from datetime import timedelta, timezone as dt_tz
 import uuid
 
 from apps.hiring.ai_services import get_groq_client, _parse_json
@@ -137,60 +137,76 @@ def aggregate_interview_evaluation(interview):
     }
 
 
-def generate_questions_for_interview(interview):
-    """Generate tailored interview questions using Groq, factoring in JD, candidate resume, and difficulty."""
+# ── Shared interview context builder ──────────────────────────
+def _interview_context(interview):
+    """Return common context strings re-used by both seed and adaptive generators."""
     job = interview.job
     app = interview.application
-
     resume_excerpt = (app.resume_text or '')[:2500] if hasattr(app, 'resume_text') else ''
     skills = job.skills_required or []
     difficulty = interview.difficulty
-
     difficulty_brief = {
         'EASY': 'foundational and supportive — focus on understanding basics and motivation',
         'MEDIUM': 'real-world and applied — focus on practical scenarios the candidate has likely faced',
         'HARD': 'deep and challenging — focus on edge cases, system design, and trade-offs',
     }.get(difficulty, 'real-world and applied')
+    return {
+        'job_title': job.title,
+        'department': job.department or 'Not specified',
+        'skills': ', '.join(skills) if skills else 'Not specified',
+        'jd_snippet': (job.description or '')[:600],
+        'candidate_name': app.candidate_name,
+        'resume_excerpt': resume_excerpt or '(no resume on file — generate generic questions for this role)',
+        'recruiter_notes': interview.interview_notes or '(none)',
+        'difficulty': difficulty,
+        'difficulty_brief': difficulty_brief,
+        'duration_minutes': interview.duration_minutes,
+    }
+
+
+def generate_questions_for_interview(interview):
+    """Generate a single seed (opening) question to kick off the adaptive interview."""
+    ctx = _interview_context(interview)
 
     system_msg = (
         "You generate interview questions for hiring. "
-        "Output ONLY a single valid JSON array — no prose, no markdown fences, no commentary."
+        "Output ONLY a single valid JSON array with exactly ONE question — "
+        "no prose, no markdown fences, no commentary."
     )
 
-    prompt = f"""Generate 8 tailored interview questions for the candidate below.
+    prompt = f"""Generate ONE strong opening question for this interview.
 
-ROLE: {job.title}
-DEPARTMENT: {job.department or 'Not specified'}
-REQUIRED SKILLS: {', '.join(skills) if skills else 'Not specified'}
-JD SNIPPET: {(job.description or '')[:600]}
+ROLE: {ctx['job_title']}
+DEPARTMENT: {ctx['department']}
+REQUIRED SKILLS: {ctx['skills']}
+JD SNIPPET: {ctx['jd_snippet']}
 
-CANDIDATE: {app.candidate_name}
+CANDIDATE: {ctx['candidate_name']}
 RESUME EXCERPT:
-{resume_excerpt or '(no resume on file — generate generic questions for this role)'}
+{ctx['resume_excerpt']}
 
-INTERVIEW NOTES FROM RECRUITER: {interview.interview_notes or '(none)'}
+INTERVIEW NOTES FROM RECRUITER: {ctx['recruiter_notes']}
 
-DIFFICULTY: {difficulty} — {difficulty_brief}
+DIFFICULTY: {ctx['difficulty']} — {ctx['difficulty_brief']}
 
-Mix of question types (aim for this distribution):
-- 2 BEHAVIORAL (STAR format, focused on real past situations)
-- 3 TECHNICAL (specific to the required skills above — name actual tools/concepts)
-- 2 PROJECT (reference SPECIFIC projects or roles from the candidate's resume by name)
-- 1 SITUATIONAL (a hypothetical scenario relevant to this role)
+The opening question should be a BEHAVIORAL or PROJECT question that:
+- Puts the candidate at ease while still being substantive
+- References something specific from their resume if possible
+- Sets the tone for a {ctx['difficulty'].lower()}-difficulty interview
 
-Return a JSON array of exactly 8 objects with this shape:
+Return a JSON array of exactly 1 object:
 [
   {{
     "id": 1,
     "question": "the full question text",
-    "type": "BEHAVIORAL" | "TECHNICAL" | "PROJECT" | "SITUATIONAL",
+    "type": "BEHAVIORAL" | "PROJECT",
     "expected_duration_seconds": 90,
     "evaluation_criteria": "what a strong answer looks like — concrete, 2-3 lines",
-    "based_on": "what informed this question (skill name / project name / experience year etc.)"
+    "based_on": "what informed this question"
   }}
 ]
 
-Tailor PROJECT questions to actual resume content — reference a project by name where possible. Return ONLY valid JSON."""
+Return ONLY valid JSON."""
 
     client = get_groq_client()
     response = client.chat.completions.create(
@@ -200,7 +216,120 @@ Tailor PROJECT questions to actual resume content — reference a project by nam
             {"role": "user", "content": prompt},
         ],
         temperature=0.6,
-        max_tokens=2500,
+        max_tokens=600,
+    )
+    return _parse_json(response.choices[0].message.content)
+
+
+def generate_next_question(interview):
+    """Adaptively generate the next interview question based on the full Q&A history.
+
+    Returns:
+        dict — either a question object (``{"id": N, "question": ..., ...}``)
+               or a done signal (``{"done": true, "reason": "..."}``).
+    """
+    ctx = _interview_context(interview)
+    questions = interview.questions or []
+    responses = interview.responses or []
+    num_asked = len(questions)
+
+    # Build Q&A transcript for the AI
+    qa_lines = []
+    for q in questions:
+        resp = next((r for r in responses if r.get('question_id') == q.get('id')), None)
+        answer_text = resp.get('transcript', '(no answer)') if resp else '(not yet answered)'
+        score = resp.get('score', '?') if resp else '?'
+        comm = resp.get('communication_score', '?') if resp else '?'
+        feedback = resp.get('feedback', '') if resp else ''
+        qa_lines.append(
+            f"Q{q['id']} [{q.get('type','?')}]: {q['question']}\n"
+            f"   Answer: {answer_text[:400]}\n"
+            f"   Score: {score}/10 | Communication: {comm}/10\n"
+            f"   Feedback: {feedback}"
+        )
+    qa_history = '\n\n'.join(qa_lines) if qa_lines else '(no questions asked yet)'
+
+    # Calculate time context
+    elapsed_minutes = 0
+    if interview.meeting_started_at:
+        from django.utils import timezone as tz
+        elapsed_minutes = int((tz.now() - interview.meeting_started_at).total_seconds() / 60)
+    remaining_minutes = max(0, ctx['duration_minutes'] - elapsed_minutes)
+
+    system_msg = (
+        "You are an expert AI interviewer conducting a live adaptive interview. "
+        "You decide what to ask next based on the candidate's previous answers. "
+        "Output ONLY a single valid JSON object — no prose, no markdown fences."
+    )
+
+    prompt = f"""You are conducting an adaptive interview. Analyse the conversation so far and decide the NEXT action.
+
+═══ INTERVIEW CONTEXT ═══
+ROLE: {ctx['job_title']}
+DEPARTMENT: {ctx['department']}
+REQUIRED SKILLS: {ctx['skills']}
+JD SNIPPET: {ctx['jd_snippet']}
+DIFFICULTY: {ctx['difficulty']} — {ctx['difficulty_brief']}
+RECRUITER NOTES: {ctx['recruiter_notes']}
+
+CANDIDATE: {ctx['candidate_name']}
+RESUME EXCERPT:
+{ctx['resume_excerpt']}
+
+═══ INTERVIEW SO FAR ({num_asked} questions asked, {elapsed_minutes} min elapsed, {remaining_minutes} min remaining) ═══
+{qa_history}
+
+═══ YOUR TASK ═══
+Decide: should you ask another question, or end the interview?
+
+RULES FOR CONTINUING:
+- Minimum 5 questions before you can end (you've asked {num_asked} so far)
+- Maximum 12 questions total
+- If remaining time < 3 minutes, you MUST end
+- If a previous answer scored ≤ 4/10: ask a FOLLOW-UP probing that same area deeper
+- If a previous answer scored 5–7/10: ask about an ADJACENT or related skill
+- If all recent answers scored ≥ 8/10: explore a NEW uncovered skill area
+- Prioritize required skills that haven't been assessed yet
+- Balance question types: BEHAVIORAL, TECHNICAL, PROJECT, SITUATIONAL
+- Don't repeat topics that have already been covered well (score ≥ 7)
+- Reference specific resume content for PROJECT questions
+
+RULES FOR ENDING:
+- You've asked ≥ 5 questions AND all required skills have been reasonably assessed
+- OR you've asked 12 questions (hard cap)
+- OR remaining time < 3 minutes
+
+IF CONTINUING, return:
+{{
+  "done": false,
+  "id": {num_asked + 1},
+  "question": "the full question text",
+  "type": "BEHAVIORAL" | "TECHNICAL" | "PROJECT" | "SITUATIONAL",
+  "expected_duration_seconds": 90,
+  "evaluation_criteria": "what a strong answer looks like — concrete, 2-3 lines",
+  "based_on": "what informed this question (e.g. 'weak answer on X' or 'uncovered skill: Y')",
+  "reasoning": "brief 1-line explanation of why you chose this question next"
+}}
+
+IF ENDING, return:
+{{
+  "done": true,
+  "reason": "brief explanation of why the interview has enough data",
+  "skills_covered": ["skill1", "skill2", ...],
+  "skills_gap": ["skill that wasn't fully assessed", ...]
+}}
+
+Return ONLY valid JSON."""
+
+    client = get_groq_client()
+    response = client.chat.completions.create(
+        model=settings.GROQ_MODEL,
+        messages=[
+            {"role": "system", "content": system_msg},
+            {"role": "user", "content": prompt},
+        ],
+        temperature=0.5,
+        max_tokens=800,
     )
     return _parse_json(response.choices[0].message.content)
 
@@ -213,9 +342,9 @@ def build_invite_url(request, interview):
 def build_ics_attachment(interview, invite_url):
     """Build a minimal .ics calendar file as a string."""
     fmt = '%Y%m%dT%H%M%SZ'
-    start_utc = interview.scheduled_at.astimezone(timezone.utc)
+    start_utc = interview.scheduled_at.astimezone(dt_tz.utc)
     end_utc = start_utc + timedelta(minutes=interview.duration_minutes)
-    now_utc = timezone.now().astimezone(timezone.utc)
+    now_utc = timezone.now().astimezone(dt_tz.utc)
     uid = str(uuid.uuid4()) + '@hiretalent'
 
     job_title = interview.job.title.replace(',', '\\,')

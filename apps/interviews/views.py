@@ -7,12 +7,16 @@ from django.http import JsonResponse, HttpResponseBadRequest
 from django.utils import timezone
 from django.conf import settings
 import json
+import logging
+
+logger = logging.getLogger(__name__)
 
 from apps.hiring.models import Job, Application
 from .models import InterviewSession, CheatingEvent
 from .forms import ScheduleInterviewForm
 from .services import (
     generate_questions_for_interview,
+    generate_next_question,
     send_interview_invite,
     evaluate_single_response,
     aggregate_interview_evaluation,
@@ -93,12 +97,17 @@ def schedule_interview(request, job_pk):
                         interview_notes=form.cleaned_data['interview_notes'],
                         status='SCHEDULED',
                     )
-                    # Pre-generate questions (fail-soft: empty list if API fails)
+                    # Pre-generate questions
                     try:
                         interview.questions = generate_questions_for_interview(interview)
                         interview.save(update_fields=['questions'])
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        logger.error('Question generation failed for interview %s: %s', interview.pk, e)
+                        messages.warning(
+                            request,
+                            f'Interview scheduled but AI question generation failed for {app.candidate_name}. '
+                            f'Use "Regenerate Questions" on the detail page before the interview.',
+                        )
 
                     # Send invite (fail-soft)
                     send_interview_invite(interview, request)
@@ -236,6 +245,28 @@ def resend_invite(request, pk):
     return redirect('interviews:detail', pk=pk)
 
 
+@login_required
+@require_POST
+def regenerate_questions(request, pk):
+    """Recruiter action to re-generate AI interview questions."""
+    interview = get_object_or_404(
+        InterviewSession, pk=pk, application__job__organization=request.user.organization,
+    )
+    if interview.status not in ('SCHEDULED', 'IN_PROGRESS'):
+        messages.error(request, 'Questions can only be regenerated for scheduled or in-progress interviews.')
+        return redirect('interviews:detail', pk=pk)
+
+    try:
+        interview.questions = generate_questions_for_interview(interview)
+        interview.save(update_fields=['questions'])
+        messages.success(request, f'Successfully generated {len(interview.questions)} new questions.')
+    except Exception as e:
+        logger.error('Manual question regeneration failed for %s: %s', interview.pk, e)
+        messages.error(request, f'Question generation failed: {e}. Check your Groq API key and try again.')
+
+    return redirect('interviews:detail', pk=pk)
+
+
 def _get_interview_or_400(token):
     try:
         return InterviewSession.objects.select_related('application__job__organization').get(
@@ -258,15 +289,27 @@ def interview_room(request, token):
     if not interview.is_joinable:
         return render(request, 'interviews/room_blocked.html', {'reason': 'not_in_window', 'interview': interview})
 
+    # Self-heal: if questions are empty, generate the seed question now
+    if not interview.questions:
+        try:
+            interview.questions = generate_questions_for_interview(interview)
+            interview.save(update_fields=['questions'])
+            logger.info('Generated seed question for interview %s', interview.pk)
+        except Exception as e:
+            logger.error('Seed question generation failed for %s: %s', interview.pk, e)
+
     # Mark as in-progress on first entry
     if interview.status == 'SCHEDULED':
         interview.status = 'IN_PROGRESS'
         interview.meeting_started_at = timezone.now()
         interview.save(update_fields=['status', 'meeting_started_at'])
 
+    # Pass only the first question (seed) — the rest are generated adaptively
+    first_question = interview.questions[:1] if interview.questions else []
+
     return render(request, 'interviews/room.html', {
         'interview': interview,
-        'questions': interview.questions or [],
+        'questions': first_question,
     })
 
 
@@ -375,7 +418,40 @@ def submit_answer(request, token):
     interview.responses = responses
     interview.save(update_fields=['responses', 'updated_at'])
 
-    return JsonResponse({'success': True, 'evaluation': evaluation})
+    # ── Adaptive: generate the next question based on the full Q&A history ──
+    next_question = None
+    interview_done = False
+    done_reason = ''
+    try:
+        result = generate_next_question(interview)
+        if isinstance(result, dict) and result.get('done'):
+            interview_done = True
+            done_reason = result.get('reason', 'Interview complete.')
+        else:
+            # It's a new question — append to the interview's question list
+            next_question = result
+            questions = interview.questions or []
+            questions.append(next_question)
+            interview.questions = questions
+            interview.save(update_fields=['questions'])
+    except Exception as e:
+        logger.error('Adaptive question generation failed for %s: %s', interview.pk, e)
+        # If we have fewer than 5 questions answered, this is a problem.
+        # If we have >= 5, gracefully end the interview.
+        if len(interview.responses or []) >= 5:
+            interview_done = True
+            done_reason = 'Question generation unavailable. Sufficient data collected.'
+        else:
+            # Return error but don't end — the frontend can retry
+            next_question = None
+
+    return JsonResponse({
+        'success': True,
+        'evaluation': evaluation,
+        'next_question': next_question,
+        'interview_done': interview_done,
+        'done_reason': done_reason,
+    })
 
 
 @csrf_exempt

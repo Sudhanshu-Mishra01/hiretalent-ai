@@ -9,8 +9,14 @@ def get_groq_client():
 
 def _parse_json(raw: str) -> dict | list:
     """Extract and parse JSON from LLM output, fixing literal control chars inside strings."""
-    # Find the outermost JSON object or array
-    for open_ch, close_ch in [('{', '}'), ('[', ']')]:
+    # Determine which delimiter appears first — try that one first
+    obj_start = raw.find('{')
+    arr_start = raw.find('[')
+    pairs = [('{', '}'), ('[', ']')]
+    if arr_start != -1 and (obj_start == -1 or arr_start < obj_start):
+        pairs = [('[', ']'), ('{', '}')]
+
+    for open_ch, close_ch in pairs:
         start = raw.find(open_ch)
         if start == -1:
             continue

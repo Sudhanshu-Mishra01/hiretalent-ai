@@ -11,6 +11,7 @@ urlpatterns = [
     path('<uuid:pk>/decide/', views.submit_decision, name='submit_decision'),
     path('<uuid:pk>/cancel/', views.cancel_interview, name='cancel'),
     path('<uuid:pk>/resend/', views.resend_invite, name='resend_invite'),
+    path('<uuid:pk>/regenerate-questions/', views.regenerate_questions, name='regenerate_questions'),
     # Public candidate-facing routes — no auth required
     path('invite/<str:token>/', views.candidate_landing, name='candidate_landing'),
     path('room/<str:token>/', views.interview_room, name='room'),
