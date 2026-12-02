@@ -102,6 +102,26 @@ STORAGES = {
     'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
 }
 
+# Uploaded files (resumes, logos) go to S3-compatible storage (e.g. Supabase) when configured,
+# so they survive container restarts on hosts with ephemeral disks.
+if env('AWS_ACCESS_KEY_ID', default=''):
+    STORAGES['default'] = {
+        'BACKEND': 'storages.backends.s3.S3Storage',
+        'OPTIONS': {
+            'bucket_name': env('AWS_STORAGE_BUCKET_NAME', default='media'),
+            'endpoint_url': env('AWS_S3_ENDPOINT_URL'),
+            'region_name': env('AWS_S3_REGION_NAME', default='us-east-1'),
+            'access_key': env('AWS_ACCESS_KEY_ID'),
+            'secret_key': env('AWS_SECRET_ACCESS_KEY'),
+            'addressing_style': 'path',
+            'signature_version': 's3v4',
+            'default_acl': None,
+            'querystring_auth': True,
+            'querystring_expire': 3600,
+            'file_overwrite': False,
+        },
+    }
+
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
