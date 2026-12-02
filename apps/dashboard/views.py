@@ -299,7 +299,7 @@ def create_checkout_session(request, plan_pk):
                     'currency': 'inr',
                     'product_data': {
                         'name': f'{plan.name} — {plan.tokens_included} Tokens',
-                        'description': f'Hiretalent AI token pack for {org.name}',
+                        'description': f'Talvetta AI token pack for {org.name}',
                     },
                     'unit_amount': int(float(plan.price) * 100),
                 },
@@ -1541,7 +1541,7 @@ def campaign_send(request, pk):
     audience = _resolve_campaign_audience(c)
 
     sent = failed = 0
-    from_email = getattr(dj_settings, 'DEFAULT_FROM_EMAIL', 'noreply@hiretalent.app')
+    from_email = getattr(dj_settings, 'DEFAULT_FROM_EMAIL', 'noreply@vrixlabs.com')
     body_html = c.body.replace('\n', '<br>')
     if c.cta_label and c.cta_url:
         body_html += f'<p style="margin-top:24px;"><a href="{c.cta_url}" style="display:inline-block;background:#6366F1;color:white;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:700;">{c.cta_label}</a></p>'

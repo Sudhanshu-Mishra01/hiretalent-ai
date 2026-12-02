@@ -1,0 +1,22 @@
+# VrixLabs demo server: one container per demo app + one Cloudflare Tunnel.
+# Add new demos (any tech stack) as new services, then map a hostname to them in the tunnel.
+services:
+  talvetta:
+    build: ..
+    restart: unless-stopped
+    env_file: talvetta.env
+    volumes:
+      - talvetta-data:/app/data
+      - talvetta-media:/app/media
+
+  tunnel:
+    image: cloudflare/cloudflared:2025.11.1
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN}
+    depends_on: [talvetta]
+
+volumes:
+  talvetta-data:
+  talvetta-media:

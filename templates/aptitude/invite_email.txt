@@ -14,4 +14,4 @@ Important:
 {% if test.proctor_enabled %}- Your camera will be on for AI proctoring — find a quiet, well-lit spot
 {% endif %}- Use Chrome or Edge for the best experience
 
-— Hiretalent (on behalf of {{ org_name }})
+— Talvetta (on behalf of {{ org_name }})

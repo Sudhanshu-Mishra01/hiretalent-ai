@@ -16,4 +16,4 @@ Before you join:
 
 A calendar invite is attached to this email. Need to reschedule? Reply to this email.
 
-— Hiretalent (on behalf of {{ org_name }})
+— Talvetta (on behalf of {{ org_name }})

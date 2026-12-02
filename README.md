@@ -1,7 +1,7 @@
-# HireTalent 🚀
+# Talvetta 🚀
 ### The AI-Powered Recruitment, Assessment & Proctoring Platform
 
-HireTalent is a next-generation, multi-tenant Applicant Tracking System (ATS) and talent screening platform. It automates key phases of recruitment—from job description generation and resume parsing to Google-Forms-style aptitude testing and real-time proctored AI video interviews.
+Talvetta is a next-generation, multi-tenant Applicant Tracking System (ATS) and talent screening platform. It automates key phases of recruitment—from job description generation and resume parsing to Google-Forms-style aptitude testing and real-time proctored AI video interviews.
 
 ---
 
@@ -92,8 +92,8 @@ HireTalent is a next-generation, multi-tenant Applicant Tracking System (ATS) an
 
 1. **Clone the Repository:**
    ```bash
-   git clone https://github.com/<your-username>/hiretalent.git
-   cd hiretalent
+   git clone https://github.com/<your-username>/talvetta.git
+   cd talvetta
    ```
 
 2. **Configure Environment Variables:**

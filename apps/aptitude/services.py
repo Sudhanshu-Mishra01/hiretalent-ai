@@ -81,7 +81,7 @@ def send_aptitude_invite(assignment, request):
     subject = f"Aptitude Test: {assignment.test.title} — {org.name}"
     text_body = render_to_string('aptitude/invite_email.txt', context)
     html_body = render_to_string('aptitude/invite_email.html', context)
-    from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@hiretalent.app')
+    from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@vrixlabs.com')
 
     msg = EmailMultiAlternatives(
         subject=subject, body=text_body, from_email=from_email, to=[assignment.candidate_email],

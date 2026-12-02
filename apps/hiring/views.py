@@ -584,7 +584,7 @@ def bulk_email_send(request, job_pk):
 
     sent_count = 0
     failed_count = 0
-    from_email = getattr(django_settings, 'DEFAULT_FROM_EMAIL', 'noreply@hiretalent.io')
+    from_email = getattr(django_settings, 'DEFAULT_FROM_EMAIL', 'noreply@vrixlabs.com')
 
     for app in selected_apps:
         subject = subject_tpl.format(

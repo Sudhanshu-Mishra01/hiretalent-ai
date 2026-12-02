@@ -138,7 +138,7 @@ Search box → autocomplete by name/email. Click → user detail showing all org
 SECRET_KEY=...                    # Django session signing
 DATABASE_URL=postgres://...
 DEBUG=False
-ALLOWED_HOSTS=app.hiretalent.com
+ALLOWED_HOSTS=talvetta.vrixlabs.com
 REDIS_URL=redis://...             # if used
 
 # Bootstrap fallbacks ONLY — overridden by DB if set there

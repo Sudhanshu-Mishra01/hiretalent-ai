@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Dashboard — Hiretalent{% endblock %}</title>
+    <title>{% block title %}Dashboard — Talvetta{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'css/styles.css' %}">
@@ -31,7 +31,7 @@
         <div class="brand-icon" style="background:linear-gradient(135deg,#6366F1,#06B6D4); width:28px; height:28px;">
             <i data-lucide="layers" style="color:white; width:14px; height:14px;"></i>
         </div>
-        <span style="font-family:'Syne',sans-serif; font-weight:800; font-size:0.95rem; white-space:nowrap;">Hiretalent</span>
+        <span style="font-family:'Syne',sans-serif; font-weight:800; font-size:0.95rem; white-space:nowrap;">Talvetta</span>
     </a>
     {% if request.user.organization %}
     <div style="display:flex; align-items:center; gap:0.35rem; background:rgba(99,102,241,0.1); border:1px solid rgba(99,102,241,0.2); border-radius:8px; padding:0.3rem 0.625rem; flex-shrink:0;">
@@ -56,7 +56,7 @@
                 <i data-lucide="shield" style="color: white; width: 18px; height: 18px;"></i>
             </div>
             <div>
-                <div style="font-family: 'Syne', sans-serif; font-weight: 800; font-size: 0.95rem; line-height: 1.1;">Hiretalent</div>
+                <div style="font-family: 'Syne', sans-serif; font-weight: 800; font-size: 0.95rem; line-height: 1.1;">Talvetta</div>
                 <div style="font-size: 0.6rem; color: #F43F5E; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 1px;">Super Admin</div>
             </div>
         </a>
@@ -157,7 +157,7 @@
                 <i data-lucide="layers" style="color: white; width: 18px; height: 18px;"></i>
             </div>
             <div>
-                <div style="font-family: 'Syne', sans-serif; font-weight: 800; font-size: 0.95rem; line-height: 1.1;">Hiretalent</div>
+                <div style="font-family: 'Syne', sans-serif; font-weight: 800; font-size: 0.95rem; line-height: 1.1;">Talvetta</div>
                 {% if request.user.organization %}
                 <div style="font-size: 0.65rem; color: var(--text-muted); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px;">{{ request.user.organization.name }}</div>
                 {% endif %}
@@ -348,7 +348,7 @@
         </div>
 
         <div style="padding: 1rem 1.5rem; border-top: 1px solid var(--border); font-size: 0.7rem; color: var(--text-muted); text-align: center;">
-            Hiretalent v1.0 · Powered by Groq AI
+            Talvetta v1.0 · Powered by Groq AI
         </div>
     </div>
 </div>

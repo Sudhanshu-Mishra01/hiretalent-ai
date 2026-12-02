@@ -1,0 +1,13 @@
+venv/
+.venv/
+.git/
+.env
+cred.txt
+db.sqlite3*
+media/
+staticfiles/
+**/__pycache__/
+.DS_Store
+.claude/
+docs/
+deploy/

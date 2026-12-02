@@ -345,7 +345,7 @@ def build_ics_attachment(interview, invite_url):
     start_utc = interview.scheduled_at.astimezone(dt_tz.utc)
     end_utc = start_utc + timedelta(minutes=interview.duration_minutes)
     now_utc = timezone.now().astimezone(dt_tz.utc)
-    uid = str(uuid.uuid4()) + '@hiretalent'
+    uid = str(uuid.uuid4()) + '@talvetta'
 
     job_title = interview.job.title.replace(',', '\\,')
     summary = f"AI Interview — {job_title}"
@@ -357,7 +357,7 @@ def build_ics_attachment(interview, invite_url):
     return (
         "BEGIN:VCALENDAR\r\n"
         "VERSION:2.0\r\n"
-        "PRODID:-//Hiretalent//Interview//EN\r\n"
+        "PRODID:-//Talvetta//Interview//EN\r\n"
         "CALSCALE:GREGORIAN\r\n"
         "METHOD:REQUEST\r\n"
         "BEGIN:VEVENT\r\n"
@@ -392,7 +392,7 @@ def send_interview_invite(interview, request):
     subject = f"Your AI Interview for {interview.job.title} at {org.name}"
     text_body = render_to_string('interviews/invite_email.txt', context)
     html_body = render_to_string('interviews/invite_email.html', context)
-    from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@hiretalent.app')
+    from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@vrixlabs.com')
 
     msg = EmailMultiAlternatives(
         subject=subject,

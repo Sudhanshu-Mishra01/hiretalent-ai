@@ -1,6 +1,6 @@
-# Hiretalent — Setup, Costing & Operations Guide
+# Talvetta — Setup, Costing & Operations Guide
 
-Complete reference for deploying, operating, and pricing the Hiretalent platform. Read this before deciding on hosting, pricing tiers, or scaling plans.
+Complete reference for deploying, operating, and pricing the Talvetta platform. Read this before deciding on hosting, pricing tiers, or scaling plans.
 
 ---
 
@@ -198,7 +198,7 @@ At Tier B you serve ~250 orgs for $300/mo infra → **$1.20 per org per month in
 5. **Free trial WITHOUT card** — friction-free trial increases activation 3x. 100 trial tokens cost you ~$0.10 in Groq; cheap acquisition.
 6. **Referral credit** — give existing orgs 100 tokens for each new paid signup they refer. Drives organic growth at a tiny cost.
 7. **Usage-based overflow** — when an org exceeds their monthly tokens, auto-charge for the next token pack rather than blocking. Higher revenue per account.
-8. **Industry verticals** — once you have 50+ Pro/Business customers, offer "Hiretalent for Healthcare", "for Tech", "for Sales" with vertical-tuned AI prompts. Justifies a 20–30% price premium.
+8. **Industry verticals** — once you have 50+ Pro/Business customers, offer "Talvetta for Healthcare", "for Tech", "for Sales" with vertical-tuned AI prompts. Justifies a 20–30% price premium.
 
 ---
 
@@ -210,8 +210,8 @@ Set these via `.env` file or system env. The Super Admin → Platform Config scr
 # Django
 SECRET_KEY=<random-50-chars>
 DEBUG=False
-ALLOWED_HOSTS=app.hiretalent.com,www.hiretalent.com
-DATABASE_URL=postgres://user:pass@host:5432/hiretalent
+ALLOWED_HOSTS=talvetta.vrixlabs.com,talvetta.vrixlabs.com
+DATABASE_URL=postgres://user:pass@host:5432/talvetta
 
 # Groq (required)
 GROQ_API_KEY=gsk_...
@@ -229,12 +229,12 @@ EMAIL_PORT=587
 EMAIL_USE_TLS=True
 EMAIL_HOST_USER=apikey
 EMAIL_HOST_PASSWORD=SG.xxxxx
-DEFAULT_FROM_EMAIL=noreply@hiretalent.com
+DEFAULT_FROM_EMAIL=noreply@vrixlabs.com
 
 # Storage (optional — defaults to local)
 AWS_ACCESS_KEY_ID=...
 AWS_SECRET_ACCESS_KEY=...
-AWS_STORAGE_BUCKET_NAME=hiretalent-media
+AWS_STORAGE_BUCKET_NAME=talvetta-media
 AWS_S3_REGION_NAME=ap-south-1
 
 # Sentry (optional)
